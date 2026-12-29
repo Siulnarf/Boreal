@@ -1,6 +1,10 @@
 # Boreal · Local AI Studio
 
-Gestiona modelos de IA desde el navegador. Boreal detecta tus archivos GGUF, estima qué modelos caben en la memoria del equipo y te permite cambiar de modelo sin reconfigurar tus aplicaciones.
+[English quick start](docs/QUICKSTART.md) · [Guía en español](docs/GUIA.md) · [Reportar un problema](https://github.com/Siulnarf/Boreal/issues)
+
+**¿Qué modelo de IA puede ejecutar tu PC?** Compara modelos con llmfit antes de descargar varios gigabytes. Después, prueba el chat local y mide cuántos tokens por segundo genera tu CPU.
+
+Boreal reúne tu biblioteca GGUF, llama.cpp y el chat en una interfaz web local. Cambia de modelo sin cambiar el puerto de tu API. También puedes usar proveedores en línea desde una pestaña independiente.
 
 **0.7.0 en desarrollo** · Windows 10/11 x64 · Linux x64 y ARM64 · Inferencia por CPU con llama.cpp
 
@@ -8,7 +12,7 @@ Gestiona modelos de IA desde el navegador. Boreal detecta tus archivos GGUF, est
 
 ## Primer inicio
 
-1. Descarga y extrae el ZIP en una carpeta donde tengas permiso de escritura. Mientras el proyecto sea privado, inicia sesión en GitHub con una cuenta autorizada.
+1. Descarga y extrae el ZIP en una carpeta donde tengas permiso de escritura.
 2. En **Windows**, haz doble clic en `Boreal.cmd`. En **Linux**, abre una terminal en la carpeta extraída y ejecuta `bash Boreal.sh`.
 3. Mantén abierta la terminal. Entra en el [panel local](http://127.0.0.1:18081/gestor), carga un modelo y abre el [chat](http://127.0.0.1:18081/).
 
