@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boreal · IA local para Windows y Linux</title>
+<meta name="description" content="Descubre qué modelo de IA cabe en tu PC. Compara modelos GGUF con llmfit, chatea en local y mide el rendimiento de tu CPU con Boreal.">
+<meta property="og:title" content="Boreal · Tu equipo. Tus modelos. Tu inteligencia artificial.">
+<meta property="og:description" content="Compara modelos antes de descargarlos y conversa desde tu PC. Para Windows y Linux.">
+<meta property="og:image" content="https://siulnarf.github.io/Boreal/assets/portada.png">
+<meta property="og:url" content="https://siulnarf.github.io/Boreal/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/boreal.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c102b;color:white;font:17px/1.55 system-ui,sans-serif}
+main,header,footer{width:min(1180px,90%);margin:auto}
+header,nav,footer,.brand,.actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:24px 0;font-size:15px}
+header{border-bottom:1px solid #ffffff22}
+.brand{font-size:21px;font-weight:750;letter-spacing:4px;gap:10px}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline}
+body{background:radial-gradient(ellipse 52% 40% at 92% 19%,#115262,transparent),radial-gradient(ellipse 48% 39% at 63% 40%,#302374,transparent),#0c102b}
+.hero{display:grid;grid-template-columns:1fr 1.05fr;align-items:center;gap:5%;padding:84px 0}
+h1,h2,h3{line-height:1.06;letter-spacing:-.045em;margin:0}
+h1{font-size:clamp(45px,5.3vw,76px)}
+em{color:#7cf2d7;font-style:normal}
+p,small,footer{color:#c1c8e4}
+p{max-width:48ch;margin:22px 0}
+small{display:block;margin-top:15px;font-size:13px}
+figure{margin:0}
+figure img{width:100%;border-radius:16px;box-shadow:0 22px 65px #04062070;display:block}
+figcaption{text-align:center;color:#c1c8e4;font-size:13px;margin-top:14px}
+.primary{display:inline-block;background:#7cf2d7;color:#0c102b;font-weight:700;padding:14px 22px;border-radius:10px}
+section,footer{border-top:1px solid #ffffff22}
+section{padding:60px 0}
+h2{font-size:clamp(32px,4vw,50px)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin:38px 0 12px}
+h3{font-size:23px;letter-spacing:-.02em}
+code{color:#a7edff}
+.guide{color:#7cf2d7;text-decoration:underline}
+@media(max-width:850px){.hero,.steps{grid-template-columns:1fr;gap:28px}.hero,section{padding:40px 0}nav{gap:14px}.steps p{margin:12px 0}.actions{gap:16px}header{gap:12px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="assets/boreal.svg" alt="" width="44" height="44">BOREAL</a>
+<nav><a href="#inicio">Instalación</a><a href="https://github.com/Siulnarf/Boreal/blob/main/docs/QUICKSTART.md" lang="en">English</a><a href="https://github.com/Siulnarf/Boreal">GitHub ↗</a></nav></header>
+<main>
+<div class="hero">
+<div>
+<h1>Tu equipo.<br>Tus modelos.<br><em>Tu inteligencia artificial.</em></h1>
+<p>Descubre qué modelos caben en tu PC antes de descargarlos. Conversa en local y mide la velocidad de tu CPU desde el navegador.</p>
+<div class="actions"><a class="primary" href="https://github.com/Siulnarf/Boreal/archive/refs/heads/main.zip">Descargar Boreal ↓</a><a href="assets/demo.gif">Ver demo GIF ↗</a></div>
+<small>Windows y Linux · ZIP de desarrollo · v0.7.0</small>
+</div>
+<figure><a href="assets/panel.png"><img src="assets/panel.png" width="1080" style="height:auto" alt="Panel de Boreal con un modelo activo y una recomendación según la RAM disponible"></a><figcaption>Interfaz de Boreal con datos de ejemplo</figcaption></figure>
+</div>
+<section id="inicio"><h2>Tu primer chat local</h2>
+<div class="steps">
+<div><h3><em>01</em> &nbsp;Extrae el ZIP</h3><p>Elige una carpeta con permiso de escritura. La primera ejecución necesita internet para descargar Node.js, llama.cpp y un modelo de ejemplo si la biblioteca está vacía.</p></div>
+<div><h3><em>02</em> &nbsp;Inicia Boreal</h3><p>En Windows x64, haz doble clic en <code>Boreal.cmd</code>. En Linux, abre una terminal en la carpeta y ejecuta <code>bash Boreal.sh</code>. Mantén la terminal abierta.</p></div>
+<div><h3><em>03</em> &nbsp;Elige un modelo</h3><p>Abre el chat con el modelo de ejemplo o copia tus GGUF en <code>modelos/</code>. Con Boreal Advisor puedes comparar hasta cinco opciones con llmfit.</p></div>
+</div>
+<a class="guide" href="https://github.com/Siulnarf/Boreal/blob/main/docs/GUIA.md">Consultar la guía completa →</a>
+</section>
+</main>
+<footer><span>El chat local se procesa en tu PC. El modo en línea envía los datos al proveedor elegido.</span><a href="https://github.com/Siulnarf/Boreal/issues">Reportar un problema ↗</a></footer>
+</body>
+</html>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Boreal">
+  <defs>
+    <linearGradient id="borealMark" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#6dffe0"/><stop offset=".48" stop-color="#52c9ff"/><stop offset="1" stop-color="#a38bff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="17" fill="#101435"/>
+  <path fill="url(#borealMark)" fill-rule="evenodd" d="M15 53V19L32 10Q46 5 48 18Q49 25 42 29Q54 30 52 41Q50 53 36 53ZM23 33L36 25C44 20 41 15 35 18L23 24ZM23 46H36C49 46 46 31 35 37L23 44Z"/>
+  <path fill="#93ffdf" d="M51 7Q51 13 57 14Q51 15 51 21Q50 15 45 14Q50 13 51 7"/>
+</svg>

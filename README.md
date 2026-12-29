@@ -1,6 +1,8 @@
+[![Boreal · Tu equipo. Tus modelos. Tu inteligencia artificial.](docs/assets/portada.png)](https://siulnarf.github.io/Boreal/)
+
 # Boreal · Local AI Studio
 
-[English quick start](docs/QUICKSTART.md) · [Guía en español](docs/GUIA.md) · [Reportar un problema](https://github.com/Siulnarf/Boreal/issues)
+[Sitio oficial](https://siulnarf.github.io/Boreal/) · [English quick start](docs/QUICKSTART.md) · [Guía en español](docs/GUIA.md) · [Reportar un problema](https://github.com/Siulnarf/Boreal/issues)
 
 **¿Qué modelo de IA puede ejecutar tu PC?** Compara modelos con llmfit antes de descargar varios gigabytes. Después, prueba el chat local y mide cuántos tokens por segundo genera tu CPU.
 
@@ -9,6 +11,10 @@ Boreal reúne tu biblioteca GGUF, llama.cpp y el chat en una interfaz web local.
 **0.7.0 en desarrollo** · Windows 10/11 x64 · Linux x64 y ARM64 · Inferencia por CPU con llama.cpp
 
 [Descargar ZIP de main](https://github.com/Siulnarf/Boreal/archive/refs/heads/main.zip) · [Guía completa](docs/GUIA.md) · [Pruebas automáticas](https://github.com/Siulnarf/Boreal/actions) · [Desarrollo](CONTRIBUTING.md)
+
+![El recomendador cambia al elegir conversación, programación y rapidez](docs/assets/demo.gif)
+
+*Demostración con datos de ejemplo. [Ver el panel completo](docs/assets/panel.png).*
 
 ## Primer inicio
 
