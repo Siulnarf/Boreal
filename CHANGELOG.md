@@ -1,6 +1,12 @@
 # Cambios en Boreal
 
-## 0.6.2 · En desarrollo
+## 0.7.0 · En desarrollo
+
+- Boreal Advisor instala llmfit bajo demanda y compara candidatos GGUF para cuatro tareas.
+- Las proyecciones del hardware detectado aparecen junto al cálculo de RAM del motor CPU de Boreal.
+- Cada candidato permite iniciar una búsqueda en Hugging Face sin descargar ni activar modelos automáticamente.
+
+## 0.6.2
 
 - El proyecto adopta el nombre Boreal y reúne los lanzadores de Windows y Linux.
 - La biblioteca estima el consumo de memoria según el contexto elegido. Se admiten 4096, 8192, 16384 y 32768 tokens.

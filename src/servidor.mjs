@@ -1,4 +1,5 @@
 import { exe, engine, win, engineEnv, openDesktop } from './plataforma.mjs'
+import { advisor } from './llmfit.mjs'
 import { analyze } from './recomendador.mjs'
 import { nvidia } from './nvidia.mjs'
 import http from 'node:http'
@@ -459,6 +460,7 @@ const app = http.createServer(async (req, res) => {
       }
       if (action === 'archivos') return json(res, await files(repo))
       assert(method === 'POST', 'Usa POST')
+      if (action === 'advisor') return json(res, await advisor(q.get('goal'), contextSize))
       if (action === 'optimizar' || action === 'restablecer') {
         const m = library().find((x) => x.id === active)
         assert(

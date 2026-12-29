@@ -4,7 +4,7 @@
 
 **Descarga modelos GGUF, conversa con ellos y compara su rendimiento en tu PC.** Boreal administra un motor de [llama.cpp](https://github.com/ggml-org/llama.cpp) desde el navegador. La pestaña **En línea** ofrece un chat opcional con proveedores externos. El chat local y la API conservan la misma dirección aunque cambies de modelo.
 
-**Windows 10/11 x64 · Linux x64 y ARM64 · CPU · Versión 0.6.2**
+**Windows 10/11 x64 · Linux x64 y ARM64 · CPU · Versión 0.7.0**
 
 [Windows](#instalación-en-windows) · [Linux](#instalación-en-linux) · [Primer chat](#primer-chat) · [Recomendaciones](#qué-modelo-elegir) · [Modelos](#añadir-y-cambiar-modelos) · [En línea](#modelos-en-línea) · [Adjuntos](#adjuntar-documentos-y-fotos) · [Rendimiento](#optimizar-la-cpu) · [API](#api-local) · [Ayuda](#solución-de-problemas)
 
@@ -91,6 +91,14 @@ La sugerencia muestra el tamaño del archivo y un presupuesto de RAM. Si el mode
 **Cómo se estima la memoria.** Se toma la RAM libre y se añade, si está disponible, el 80 % del menor valor entre la memoria residente del motor local y el tamaño del modelo activo. Esa parte podría liberarse al cambiar de modelo. Se reserva para otras tareas el mayor valor entre 1 GiB y el 15 % de la RAM total. Se calcula la necesidad del nuevo modelo como 1,25 veces su archivo más 0,75 GiB. Por cada 4096 tokens de contexto por encima de los primeros 4096 se suman 0,25 GiB. Si el sistema no permite consultar la memoria residente del proceso, se usa solo la RAM libre. El cálculo puede variar con el contexto, la arquitectura y la carga del equipo.
 
 Los límites de tamaño por CPU son orientativos. Con menos de 4 hilos se propone hasta 0.5B, con 4 a 7 hasta 1.5B, con 8 a 11 hasta 3B y con 12 o más hasta 7B, según el catálogo. Para nuevas descargas se comprueba además el espacio disponible en el disco de modelos, con 500 MB de margen. La VRAM no se suma porque el motor actual usa CPU. Las velocidades medidas son locales. El análisis no puntúa la calidad de las respuestas ni garantiza compatibilidad.
+
+## Boreal Advisor
+
+1. Abre el panel local y elige uso general, conversación, programación o razonamiento en **Boreal Advisor**.
+2. Pulsa **Explorar con llmfit**. La primera vez Boreal descarga [llmfit v1.1.28](https://github.com/AlexsJones/llmfit/releases/tag/v1.1.28) desde GitHub con curl, verifica el SHA-256 del paquete y lo extrae con tar dentro de `runtime/`. El paquete conserva su licencia MIT. La consulta es opcional y el recomendador de CPU sigue disponible si falla.
+3. Compara hasta cinco candidatos GGUF. El modo de ejecución, la compatibilidad, la cuantización, el espacio y los tokens por segundo son proyecciones de llmfit. El contexto efectivo puede ser menor que el límite elegido. Cambiar el contexto requiere repetir el análisis.
+4. Revisa **Boreal CPU**. La RAM se aproxima con la fórmula del recomendador local usando el tamaño en disco de llmfit como aproximación al peso del GGUF, tratado como GiB. La advertencia de margen considera la RAM libre actual y la reserva del sistema sin sumar memoria recuperable. Una GPU detectada no activa CUDA. Mide la velocidad real con **Optimizar**.
+5. Pulsa **Buscar GGUF** para consultar Hugging Face por nombre. La disponibilidad de la variante sugerida depende de los repositorios públicos. Comprueba el autor, la licencia, la cuantización y el tamaño antes de confirmar la descarga. Explorar no sustituye el modelo activo.
 
 ## Añadir y cambiar modelos
 

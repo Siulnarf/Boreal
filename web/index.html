@@ -366,6 +366,10 @@
         font-size: 19px;
       }
     }
+    #fitPanel { padding: 18px; margin: 16px 0; }
+    #fitPanel .spread, #fitPanel .row { flex-wrap: wrap; gap: 10px; }
+    #fitPanel .text, #fitPanel b, #fitPanel small { white-space: normal; overflow-wrap: anywhere; }
+    #fitPanel p:empty { display: none; }
     #tuner {
       margin: -12px 0 30px;
       padding: 20px 22px;
@@ -806,6 +810,24 @@
           </details>
         </div>
       </section>
+      <section class="panel" id="fitPanel">
+        <div class="spread">
+          <h2>Boreal Advisor</h2>
+          <div class="row">
+            <select id="fitGoal" aria-label="Tarea para llmfit">
+              <option value="general">Uso general</option>
+              <option value="chat">Conversación</option>
+              <option value="coding">Programación</option>
+              <option value="reasoning">Razonamiento</option>
+            </select>
+            <button id="fitRun">Explorar con llmfit</button>
+          </div>
+        </div>
+        <small>Compara hasta cinco modelos antes de descargarlos. La primera consulta instala
+          llmfit desde GitHub. Boreal usa CPU. Las proyecciones para GPU requieren otro motor.</small>
+        <p id="fitInfo" role="status"></p>
+        <div id="fitList"></div>
+      </section>
       <section id="tuner" class="panel">
         <div class="spread">
           <div>
@@ -1099,6 +1121,7 @@
     }
     function showContext(s) {
       const current = s.contextSize || 8192
+      if (fitContext && fitContext !== current && !fitRun.disabled) clearFit()
       $('ctxLabel').textContent = String(current)
       if (Array.isArray(s.contextSizes) && s.contextSizes.length) {
         const values = Array.from($('ctxSelect').options, (o) => Number(o.value))
@@ -1233,6 +1256,53 @@
       button.textContent =
         m.id === state.active ? 'Abrir chat ↗' : m.installed ? 'Activar' : 'Descargar · ' + size(m.size)
       button.disabled = !!state.loading || (!m.installed && state.busy)
+    }
+    const fitGoal = $('fitGoal'), fitRun = $('fitRun'), fitList = $('fitList'), fitInfo = $('fitInfo')
+    function clearFit() {
+      fitContext = undefined
+      fitList.replaceChildren()
+      fitInfo.textContent = ''
+    }
+    fitGoal.onchange = clearFit
+    let fitContext
+    fitRun.onclick = async () => {
+      clearFit()
+      fitRun.disabled = fitGoal.disabled = true
+      fitInfo.textContent = 'Preparando llmfit y analizando el equipo…'
+      try {
+        const r = await api('advisor', { goal: fitGoal.value }, true)
+        fitContext = r.ctx
+        if (state.contextSize && state.contextSize !== r.ctx) throw Error('Cambió el contexto. Repite el análisis.')
+        const metric = (value, unit) => value == null ? '—' : value.toLocaleString('es', {maximumFractionDigits: 2}) + ' ' + unit
+        fitInfo.textContent = [r.cpu, metric(r.ram, 'GB RAM'), r.gpu || 'Sin GPU detectada',
+          r.gpu && metric(r.vram, 'GB VRAM'), r.backend, 'Límite de ' + r.ctx + ' tokens'].filter(Boolean).join(' · ')
+        if (!r.models.length) fitList.append(el('p', 'Sin candidatos GGUF para esta tarea. Prueba otro uso o reduce el contexto.'))
+        const levels = {Perfect: 'Excelente', Good: 'Buena', Marginal: 'Justa'}
+        for (const m of r.models) {
+          const search = button('Buscar GGUF', () => {
+            const input = document.querySelector('#localArea form input')
+            input.value = m.name.split('/').pop().replace(/-GGUF$/i, '')
+            input.form.requestSubmit()
+            input.scrollIntoView({block: 'center'})
+          })
+          const details = [m.quant, 'Compatibilidad ' + (levels[m.fit] || m.fit), m.mode,
+            metric(m.memory, 'GB de memoria'), metric(m.disk, 'GB en disco'),
+            metric(m.context, 'tokens'), metric(m.speed, 'tok/s estimados')].join(' · ')
+          const item = row(m.name, details, search)
+          if (m.cpuBytes) {
+            const hw = state.hardware
+            const tight = hw && m.cpuBytes > hw.free - Math.max(2 ** 30, hw.total * 0.15)
+            item.querySelector('.text').append(el('small', 'Boreal CPU · RAM estimada ' + gib(m.cpuBytes) +
+              (tight ? ' · Poco margen con la RAM libre actual' : '')))
+          }
+          fitList.append(item)
+        }
+        if (r.models.length) fitList.append(el('small', 'Estimaciones de llmfit. Comprueba la variante y la RAM en la biblioteca antes de descargar.'))
+      } catch (e) {
+        fitInfo.textContent = e.message
+      } finally {
+        fitRun.disabled = fitGoal.disabled = false
+      }
     }
     async function analyze() {
       if (analyzing || state.loading || !state.models) return

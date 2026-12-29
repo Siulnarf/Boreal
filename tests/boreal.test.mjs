@@ -284,3 +284,39 @@ test('el lanzador Linux conserva saltos LF y el instalador detecta su plataforma
   assert.ok(!text.includes('\r'))
   for (const arch of ['x86_64', 'aarch64']) assert.ok(text.includes(arch))
 })
+
+import { fitArgs, fitReport } from '../src/llmfit.mjs'
+
+test('Advisor limita tareas, contexto y motor sin activar el panel de llmfit', () => {
+  for (const goal of ['general', 'chat', 'coding', 'reasoning']) {
+    const args = fitArgs(goal, 8192)
+    assert.equal(args[args.indexOf('--use-case') + 1], goal)
+    assert.equal(args[args.indexOf('--max-context') + 1], '8192')
+    assert.equal(args[args.indexOf('--runtime') + 1], 'llamacpp')
+    assert.ok(args.includes('--no-dashboard') && args.includes('--no-cluster'))
+  }
+  assert.throws(() => fitArgs('--profile', 8192))
+  assert.throws(() => fitArgs('chat', 0))
+})
+
+test('Advisor conserva el modo estimado y descarta modelos incompatibles y comandos', () => {
+  const model = { name: 'org/test', runnable: true, format: 'gguf', run_mode_label: 'GPU',
+    effective_context_length: 4096, best_quant: 'Q4_K_M', estimated_tps: 21, memory_required_gb: 4, disk_size_gb: 2,
+    verify_command: 'ignored' }
+  const r = fitReport({ system: { gpu_vram_gb: 8 }, models: [
+    model, { ...model, runnable: false }, { ...model, format: 'mlx' },
+  ] }, 8192)
+  assert.equal(r.models.length, 1)
+  assert.equal(r.models[0].mode, 'GPU')
+  assert.equal(r.models[0].context, 4096)
+  assert.equal(r.models[0].speed, 21)
+  assert.equal(r.models[0].memory, 4)
+  assert.equal(r.models[0].verify_command, undefined)
+  assert.equal(r.models[0].cpuBytes, 3.5 * 2 ** 30)
+  assert.equal(r.vram, 8)
+})
+
+test('Advisor tolera equipos sin GPU y catálogos vacíos', () => {
+  assert.equal(fitReport({ system: {}, models: [] }, 4096).vram, null)
+  assert.throws(() => fitReport({ system: {} }, 4096))
+})

@@ -2,7 +2,7 @@
 
 Gestiona modelos de IA desde el navegador. Boreal detecta tus archivos GGUF, estima qué modelos caben en la memoria del equipo y te permite cambiar de modelo sin reconfigurar tus aplicaciones.
 
-**0.6.2 en desarrollo** · Windows 10/11 x64 · Linux x64 y ARM64 · Inferencia por CPU con llama.cpp
+**0.7.0 en desarrollo** · Windows 10/11 x64 · Linux x64 y ARM64 · Inferencia por CPU con llama.cpp
 
 [Descargar ZIP de main](https://github.com/Siulnarf/Boreal/archive/refs/heads/main.zip) · [Guía completa](docs/GUIA.md) · [Pruebas automáticas](https://github.com/Siulnarf/Boreal/actions) · [Desarrollo](CONTRIBUTING.md)
 
@@ -18,6 +18,7 @@ El primer inicio requiere internet para preparar Node.js y llama.cpp. Si la bibl
 
 | Objetivo | Pasos |
 | --- | --- |
+| Comparar modelos antes de descargar | Abre [Boreal Advisor](docs/GUIA.md#boreal-advisor), elige una tarea y pulsa **Explorar con llmfit**. |
 | Usar un modelo propio | Copia el GGUF en `modelos/` y [selecciónalo en la biblioteca](docs/GUIA.md#añadir-y-cambiar-modelos). Loyal 6GB requiere un motor parcheado. |
 | Elegir un modelo para tu equipo | Consulta la [estimación de RAM](docs/GUIA.md#qué-modelo-elegir) y [prueba el rendimiento de la CPU](docs/GUIA.md#optimizar-la-cpu). |
 | Conectar otra aplicación | Usa la [API local](docs/GUIA.md#api-local) en `http://127.0.0.1:18081/v1`. Solo hay un modelo local activo a la vez. |

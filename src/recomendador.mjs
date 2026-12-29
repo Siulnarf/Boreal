@@ -26,6 +26,10 @@ function candidate([params, chat, coder], coding) {
   }
 }
 
+export function estimateRam(bytes, ctx) {
+  return Math.ceil(bytes * 1.25 + 0.75 * GiB + contextOverhead(ctx))
+}
+
 export function recommend(hw, models, active, goal, ctx = 4096) {
   const current = models.find((m) => m.id === active)
   const reclaim = current ? Math.min(current.size, hw.resident || 0) * 0.8 : 0
@@ -33,7 +37,7 @@ export function recommend(hw, models, active, goal, ctx = 4096) {
   const reserve = Math.max(GiB, hw.total * 0.15)
   const budget = Math.max(0, available - reserve)
   const info = { available, reserve, budget, reclaim }
-  const estimate = (bytes) => Math.ceil(bytes * 1.25 + 0.75 * GiB + contextOverhead(ctx))
+  const estimate = (bytes) => estimateRam(bytes, ctx)
   const usable = models.filter((m) => !m.issue && (m.id === active || estimate(m.size) <= budget))
   const rates = usable.filter((m) => m.rate > 0).sort((a, b) => b.rate - a.rate)
   const summarize = (m) => ({ ...m, installed: true, need: estimate(m.size) })
