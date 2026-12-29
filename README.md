@@ -1,0 +1,32 @@
+# Boreal · Local AI Studio
+
+Gestiona modelos de IA desde el navegador. Boreal detecta tus archivos GGUF, estima qué modelos caben en la memoria del equipo y te permite cambiar de modelo sin reconfigurar tus aplicaciones.
+
+**0.6.2 en desarrollo** · Windows 10/11 x64 · Linux x64 y ARM64 · Inferencia por CPU con llama.cpp
+
+[Descargar ZIP de main](https://github.com/Siulnarf/Boreal/archive/refs/heads/main.zip) · [Guía completa](docs/GUIA.md) · [Pruebas automáticas](https://github.com/Siulnarf/Boreal/actions) · [Desarrollo](CONTRIBUTING.md)
+
+## Primer inicio
+
+1. Descarga y extrae el ZIP en una carpeta donde tengas permiso de escritura. Mientras el proyecto sea privado, inicia sesión en GitHub con una cuenta autorizada.
+2. En **Windows**, haz doble clic en `Boreal.cmd`. En **Linux**, abre una terminal en la carpeta extraída y ejecuta `bash Boreal.sh`.
+3. Mantén abierta la terminal. Entra en el [panel local](http://127.0.0.1:18081/gestor), carga un modelo y abre el [chat](http://127.0.0.1:18081/).
+
+El primer inicio requiere internet para preparar Node.js y llama.cpp. Si la biblioteca está vacía, se descarga SmolLM2 para probar el chat. Para omitirlo, ejecuta `.\Boreal.cmd --sin-modelo` o `bash Boreal.sh --sin-modelo` desde una terminal. En los siguientes inicios usa el mismo lanzador. Para cerrar, pulsa Ctrl+C.
+
+## Elige cómo trabajar
+
+| Objetivo | Pasos |
+| --- | --- |
+| Usar un modelo propio | Copia el GGUF en `modelos/` y [selecciónalo en la biblioteca](docs/GUIA.md#añadir-y-cambiar-modelos). Loyal 6GB requiere un motor parcheado. |
+| Elegir un modelo para tu equipo | Consulta la [estimación de RAM](docs/GUIA.md#qué-modelo-elegir) y [prueba el rendimiento de la CPU](docs/GUIA.md#optimizar-la-cpu). |
+| Conectar otra aplicación | Usa la [API local](docs/GUIA.md#api-local) en `http://127.0.0.1:18081/v1`. Solo hay un modelo local activo a la vez. |
+| Consultar un proveedor remoto | En [En línea](docs/GUIA.md#modelos-en-línea), elige entre ocho proveedores, incluido NVIDIA Nemotron. Revisa la [compatibilidad de fotos y PDF](docs/GUIA.md#adjuntar-documentos-y-fotos). |
+
+## Privacidad y límites
+
+El chat local se procesa en tu equipo. El modo en línea envía los mensajes y el contenido adjunto al proveedor elegido, que puede cobrar por el uso. El panel local carece de contraseña. Mantén el servicio en la interfaz de bucle local.
+
+Las pruebas manuales se realizaron en Windows x64 y Ubuntu x64 bajo WSL. Queda pendiente validar el instalador en hardware ARM64.
+
+[Resolver problemas](docs/GUIA.md#solución-de-problemas) · [Actualizar o desinstalar](docs/GUIA.md#actualizar-o-desinstalar) · [Cambios y próximos pasos](CHANGELOG.md)

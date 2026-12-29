@@ -1,0 +1,13 @@
+{
+  "name": "boreal-local",
+  "version": "0.6.2",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "start": "node src/servidor.mjs",
+    "test": "node --test tests/boreal.test.mjs"
+  }
+}

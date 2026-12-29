@@ -1,0 +1,278 @@
+[Volver a la portada](../README.md)
+
+# Boreal · Local AI Studio
+
+**Descarga modelos GGUF, conversa con ellos y compara su rendimiento en tu PC.** Boreal administra un motor de [llama.cpp](https://github.com/ggml-org/llama.cpp) desde el navegador. La pestaña **En línea** ofrece un chat opcional con proveedores externos. El chat local y la API conservan la misma dirección aunque cambies de modelo.
+
+**Windows 10/11 x64 · Linux x64 y ARM64 · CPU · Versión 0.6.2**
+
+[Windows](#instalación-en-windows) · [Linux](#instalación-en-linux) · [Primer chat](#primer-chat) · [Recomendaciones](#qué-modelo-elegir) · [Modelos](#añadir-y-cambiar-modelos) · [En línea](#modelos-en-línea) · [Adjuntos](#adjuntar-documentos-y-fotos) · [Rendimiento](#optimizar-la-cpu) · [API](#api-local) · [Ayuda](#solución-de-problemas)
+
+## Instalación en Windows
+
+1. En la página del repositorio, abre **Code → Download ZIP**. Si recibiste el ZIP de Boreal, empieza en el paso siguiente.
+2. Haz clic derecho en el ZIP, elige **Extraer todo** y abre la carpeta extraída. Elige una ubicación donde puedas escribir, por ejemplo Documentos.
+3. Haz doble clic en **Boreal.cmd**. Si Windows oculta las extensiones, busca **Boreal** con el tipo «Archivo por lotes de Windows».
+4. Espera a que termine la descarga y se abra el [panel de Boreal](http://127.0.0.1:18081/gestor). Mantén abierta la ventana de la consola mientras uses el chat.
+
+**Para volver a usar Boreal**, abre el mismo archivo. Puedes crear un acceso directo a Boreal.cmd en el escritorio. Conserva el archivo original junto a las carpetas de la aplicación.
+
+### Qué necesitas
+
+- Windows de 64 bits para procesadores Intel o AMD, con Windows PowerShell 5.1, curl.exe y un navegador moderno.
+- Conexión a Internet para la primera instalación y para buscar o descargar más modelos.
+- Reserva 1 GB libre para la instalación inicial y espacio adicional para otros modelos. La RAM necesaria depende del modelo, el contexto y los programas abiertos.
+- No hace falta instalar Git, Node.js, Python, Docker ni herramientas de compilación por separado.
+
+### Qué descarga el primer inicio
+
+| Componente | Función | Descarga aproximada |
+| --- | --- | ---: |
+| [Node.js 26.14.0 x64](https://nodejs.org/dist/v26.14.0/) | Ejecuta la aplicación | 100 MB |
+| [llama.cpp b13368 CPU x64](https://github.com/ggml-org/llama.cpp/releases/tag/b13368) | Ejecuta el modelo y sirve el chat | 27 MB |
+| [SmolLM2 135M Instruct Q4_K_M](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF) | Permite probar el chat con una biblioteca vacía | 105 MB |
+
+La descarga habitual suma unos **232 MB**. Boreal verifica el SHA-256 de estos tres archivos. Si faltan las bibliotecas de Visual C++ x64, descarga el redistribuible de Microsoft, comprueba su firma y solicita permiso para instalarlo. Ese componente se instala en Windows. La aplicación, el motor y los modelos quedan en la carpeta de Boreal.
+
+El instalador conserva el motor existente. Si ya hay un GGUF en la biblioteca, omite el modelo de ejemplo. Puedes abrir los modelos instalados sin conexión. No hace falta una cuenta ni una clave para conversar localmente.
+
+## Instalación en Linux
+
+Usa el mismo paquete que en Windows. Descarga y extrae la carpeta completa en una ubicación de tu usuario, por ejemplo ~/Boreal. Abre una terminal en esa carpeta y ejecuta:
+
+```bash
+bash Boreal.sh
+```
+
+Boreal prepara Node.js y llama.cpp para tu arquitectura, verifica sus huellas SHA-256 y descarga SmolLM2 si la biblioteca está vacía. Mantén la terminal abierta y entra en [el panel](http://127.0.0.1:18081/gestor). Para salir, pulsa Ctrl+C. En escritorios con xdg-open se abre el navegador automáticamente. Si prefieres el doble clic, concede permiso de ejecución con `chmod +x Boreal.sh` y elige ejecutar en terminal en un gestor de archivos compatible.
+
+- Probado en Ubuntu 26.04 x86_64 bajo WSL 2. Se incluyen paquetes oficiales de CPU para Linux x64 y ARM64. ARM64 aún no se ha probado en hardware real.
+- Necesitas una distribución con glibc compatible con los binarios de Ubuntu, Bash, curl, GNU tar, gzip, sha256sum y certificados CA. El motor también requiere OpenSSL 3, libstdc++ y libgomp. En Debian o Ubuntu, si falta libgomp1, el instalador intenta descargarla con APT y extraerla dentro de Boreal sin modificar paquetes del sistema.
+- El primer inicio descarga aproximadamente 195 MB si incluye el modelo de ejemplo. Los siguientes arranques usan los archivos locales. Si falta alguna herramienta en Ubuntu, puedes instalar los requisitos con `sudo apt install curl ca-certificates tar gzip coreutils libgomp1 xdg-utils`. Ejecuta Boreal como usuario normal.
+- En Linux utiliza una carpeta que permita ejecutar binarios y crear enlaces simbólicos. En WSL conviene extraer el paquete en el sistema de archivos de Ubuntu.
+- El lanzador usa `runtime/linux-x64/` o `runtime/linux-arm64/`. Windows conserva `runtime/node.exe` y `runtime/llama/`. Para migrar de sistema copia tus GGUF a `modelos/`. Cada sistema necesita su propio motor compatible. Evita abrir dos instancias simultáneas sobre los mismos datos.
+
+### Opciones de Linux
+
+```bash
+# Preparar el entorno sin iniciar el servidor ni descargar el modelo
+bash Boreal.sh --solo-instalar --sin-modelo
+
+# Ejecutar sin abrir el navegador
+bash Boreal.sh --sin-navegador
+
+# Elegir otro puerto y contexto para una sesión
+BOREAL_PORT=18185 BOREAL_CTX=4096 bash Boreal.sh
+```
+
+## Primer chat
+
+1. Espera a ver **Modelo activo** y **SmolLM2** en el panel.
+2. Pulsa **Abrir chat**. Se abrirá otra pestaña con la interfaz de llama.cpp, que puede aparecer en inglés.
+3. Escribe «Hola, dime tres formas de organizar mi día» y pulsa Enter.
+4. Vuelve al panel para consultar el uso de RAM y la velocidad de generación.
+
+SmolLM2 es un modelo muy pequeño para comprobar la instalación. Para mejorar la calidad en español, prueba un modelo instructivo multilingüe como Qwen2.5 1.5B Instruct en Q4_K_M, si tu equipo tiene memoria suficiente.
+
+Para salir, pulsa **Ctrl+C** en la consola. Cerrar la pestaña deja el motor funcionando. Boreal recuerda el último modelo activo.
+
+## Qué modelo elegir
+
+En **En mi equipo → Recomendado para tu equipo**, el análisis se ejecuta en tu PC una vez que termina de cargar el motor. Elige una tarea. Pulsa **Volver a analizar** para actualizar la lectura después de cerrar aplicaciones.
+
+| Prioridad | Cómo se decide |
+| --- | --- |
+| Conversación | Propone una variante de Qwen2.5 Instruct Q4_K_M entre 0.5B, 1.5B y 3B. |
+| Programación | Propone Qwen2.5 Coder Instruct Q4_K_M en esos tamaños o 7B si hay recursos suficientes. |
+| Rapidez | Prioriza el mayor rendimiento medido con **Optimizar** entre los modelos locales utilizables. Sin mediciones propone una opción ligera. |
+
+La sugerencia muestra el tamaño del archivo y un presupuesto de RAM. Si el modelo ya está instalado, puedes activarlo. Si falta, **Descargar** pide confirmación y verifica la descarga desde Hugging Face. El análisis no descarga modelos, no cambia el que está activo y no transmite datos del equipo a terceros.
+
+**Cómo se estima la memoria.** Se toma la RAM libre y se añade, si está disponible, el 80 % del menor valor entre la memoria residente del motor local y el tamaño del modelo activo. Esa parte podría liberarse al cambiar de modelo. Se reserva para otras tareas el mayor valor entre 1 GiB y el 15 % de la RAM total. Se calcula la necesidad del nuevo modelo como 1,25 veces su archivo más 0,75 GiB. Por cada 4096 tokens de contexto por encima de los primeros 4096 se suman 0,25 GiB. Si el sistema no permite consultar la memoria residente del proceso, se usa solo la RAM libre. El cálculo puede variar con el contexto, la arquitectura y la carga del equipo.
+
+Los límites de tamaño por CPU son orientativos. Con menos de 4 hilos se propone hasta 0.5B, con 4 a 7 hasta 1.5B, con 8 a 11 hasta 3B y con 12 o más hasta 7B, según el catálogo. Para nuevas descargas se comprueba además el espacio disponible en el disco de modelos, con 500 MB de margen. La VRAM no se suma porque el motor actual usa CPU. Las velocidades medidas son locales. El análisis no puntúa la calidad de las respuestas ni garantiza compatibilidad.
+
+## Añadir y cambiar modelos
+
+### Desde Hugging Face
+
+1. En **Explorar Hugging Face**, escribe un nombre como `Qwen2.5` o pega la dirección del repositorio.
+2. Pulsa **Buscar → Ver archivos**. Compara el tamaño de cada variante con tu RAM.
+3. Pulsa **Descargar** y confirma el archivo. Puedes cancelar la transferencia mientras está en curso.
+4. Cuando aparezca en **Mis modelos**, pulsa **Activar** y espera a que termine la carga. Abre una conversación nueva.
+
+El catálogo admite repositorios públicos con archivos GGUF individuales en la raíz y SHA-256 publicado. La descarga se verifica antes de incorporarla. Los archivos divididos, proyectores de visión y repositorios privados quedan fuera de esta versión.
+
+### Desde una carpeta
+
+Pulsa **Abrir carpeta** y copia un archivo de texto generativo `.gguf` v2 o v3 directamente en `modelos/`. Espera a que termine la copia. La lista se actualiza sola. Para liberar espacio, cierra Boreal y retira el archivo de esa carpeta.
+
+La comprobación local revisa el encabezado y la estabilidad del tamaño. No garantiza que el modelo esté completo o que su arquitectura sea compatible. Usa fuentes de confianza.
+
+> **Loyal 6GB requiere un motor especial.** El instalador público utiliza llama.cpp estándar. Boreal bloquea la carga de `loyal-6gb.gguf` con ese paquete. Para usarlo, sigue las [instrucciones de LoyalAI](https://huggingface.co/LoyalAI/loyal-6gb#quick-start) y apunta BOREAL_SERVER al ejecutable parcheado. Conserva el nombre original del GGUF. Una instalación que ya contenga el motor parcheado lo conserva.
+
+## Modelos en línea
+
+El panel abre por defecto **En mi equipo**. Para comparar respuestas, deja el chat local abierto en otra pestaña y selecciona **En línea** en el panel. Puedes usar esta sección incluso con la biblioteca local vacía.
+
+| | En mi equipo | En línea |
+| --- | --- | --- |
+| Ejecución | CPU local con llama.cpp | Infraestructura del proveedor |
+| Modelo | Archivo GGUF en modelos/ | Selección del catálogo del proveedor |
+| Cuenta | Ninguna para el chat | Clave API personal |
+| Internet | Opcional después de instalar | Necesario |
+| Historial | Chat de llama.cpp en el navegador | Temporal en la pestaña del panel |
+
+| Proveedor | Clave API | Catálogo |
+| --- | --- | --- |
+| OpenRouter | [Crear clave](https://openrouter.ai/settings/keys) | Público con filtro de tarifa cero por token |
+| NVIDIA | [NVIDIA Build](https://build.nvidia.com/settings/api-keys) | Nemotron de texto, catálogo público |
+| Groq | [Consola](https://console.groq.com/keys) | Con clave |
+| Google Gemini | [Google AI Studio](https://aistudio.google.com/apikey) | Con clave, catálogo nativo de Google |
+| DeepSeek | [Plataforma](https://platform.deepseek.com/api_keys) | Con clave |
+| Mistral | [Consola](https://console.mistral.ai/api-keys) | Con clave |
+| Cerebras | [Cerebras Cloud](https://cloud.cerebras.ai/) | Con clave |
+| Together AI | [Panel de cuenta](https://api.together.ai/settings/api-keys) | Con clave |
+
+1. Selecciona un proveedor. Usa **Obtener clave** para abrir su portal. Pega la clave correspondiente en **Clave API personal**. Cada proveedor gestiona sus propios permisos, saldos y límites.
+2. Pulsa **Consultar catálogo**. Boreal filtra los modelos de texto según los datos publicados. La disponibilidad y las funciones de cada modelo dependen del proveedor y de tu cuenta.
+3. Busca una familia y elige un modelo. En OpenRouter, **Solo tarifa cero por token** filtra por precio de entrada y salida publicado. Comprueba otros cargos, límites y disponibilidad en tu cuenta antes de enviar.
+4. Escribe un mensaje y pulsa **Enviar**. Cada envío incluye la conversación en línea actual para mantener el contexto. **Detener** interrumpe la espera en el navegador. El proveedor puede haber procesado ya la solicitud.
+5. **Nuevo chat** borra el contexto de la conversación. **Borrar clave y conversación** limpia también las credenciales y la selección. Cambiar de proveedor o recargar la página elimina la sesión temporal. Volver a **En mi equipo** la conserva en la pestaña.
+
+Con NVIDIA, el servidor de Boreal intermedia las solicitudes al destino fijo https://integrate.api.nvidia.com/v1. Consulta el catálogo sin credenciales y reenvía la clave y el historial de ese chat al enviar mensajes. No registra la clave en disco. Con los demás proveedores, el navegador se conecta directamente a la API seleccionada. Para consultar catálogos privados también se envía la clave a ese proveedor. Comprueba que has elegido el correcto antes de pegarla. Boreal no escribe la clave en disco ni la guarda en el servidor. Evita guardar la clave en el gestor de contraseñas de equipos compartidos. Los proveedores externos pueden almacenar o procesar los datos según sus políticas. No envíes secretos ni información confidencial.
+
+La pestaña en línea solo procesa los archivos que adjuntas expresamente. No incorpora perfiles ni conversaciones locales. No cambia el modelo activo en la API local. La RAM que ocupa el modelo local sigue reservada mientras esté cargado. Si falla una petición remota, Boreal no la reenvía a otro proveedor.
+
+### NVIDIA Nemotron
+
+En **En línea** selecciona **NVIDIA → Consultar catálogo**. Elige una variante de Nemotron para texto. Usa **Obtener clave** para generar una clave de NVIDIA Build y pégala en el panel. Envía tu pregunta. El modelo se ejecuta en NVIDIA y no requiere una GPU NVIDIA en tu equipo. El acceso, las cuotas y los modelos publicados dependen de tu cuenta. El catálogo excluye modelos especializados de clasificación, seguridad y embeddings.
+
+Si actualizas desde una versión anterior, reinicia Boreal para cargar el nuevo servidor y recarga el panel.
+
+## Adjuntar documentos y fotos
+
+En **En línea**, consulta el catálogo y elige un modelo. Junto a **Adjuntar** aparecen los formatos disponibles. Puedes elegir un archivo, arrastrarlo al cuadro de escritura o pegar una imagen desde el portapapeles. Revisa el nombre y la vista previa de la foto. Usa **Quitar** para descartarlo o escribe una pregunta y pulsa **Enviar**.
+
+| Archivo | Disponibilidad | Qué se envía |
+| --- | --- | --- |
+| TXT, MD o CSV | Todos los proveedores | Texto UTF-8, hasta 256 KiB y 60 000 caracteres |
+| DOCX | Todos los proveedores | Texto del cuerpo del documento, hasta 60 000 caracteres. Archivo de hasta 5 MiB y XML interno de hasta 4 MiB. No se adjuntan imágenes ni se conserva el diseño. |
+| PDF completo | OpenRouter y modelos Gemini compatibles | Hasta 5 MiB. El proveedor recibe el archivo completo y puede aplicar cargos de procesamiento. |
+| PDF como texto | NVIDIA, Groq, DeepSeek, Mistral, Cerebras, Together AI y demás modelos Gemini | Hasta 5 MiB y 200 páginas. Se extrae el texto en el navegador. Puedes revisarlo y editarlo antes del envío. |
+| JPG, PNG o WebP | Modelos identificados con **Visión** | Una copia JPEG de hasta 1600 píxeles por lado, sobre fondo blanco. Original de hasta 10 MiB. |
+
+Se admite un archivo por mensaje. Los modelos de visión se identifican por los datos del catálogo o por familias conocidas, incluidos Nemotron Omni y Super VL. El proveedor puede restringir el tipo, el tamaño o los tokens. La detección no garantiza que una variante concreta admita imágenes.
+
+Boreal prepara el adjunto en el navegador. Al enviar, comparte el contenido indicado con el proveedor elegido. En NVIDIA, pasa por el servidor local antes de llegar al proveedor. Boreal no guarda una copia del adjunto en disco. El historial posterior incluye tu pregunta y la respuesta, que podría citar el archivo, pero no vuelve a incluir el adjunto. Para otra lectura, adjúntalo de nuevo. Si la solicitud falla, el archivo queda seleccionado para que puedas quitarlo o reintentar.
+
+### Leer un PDF en el chat en línea
+
+Selecciona el modelo, pulsa **Adjuntar** y elige un PDF. Antes de enviar, revisa el indicador junto al nombre del archivo. Por ejemplo, puedes preguntar «Resume las conclusiones e indica en qué páginas aparecen».
+
+- **PDF completo** envía el archivo original al proveedor. Para escaneos, tablas o gráficos, elige un modelo que pueda interpretar imágenes. La lectura de estos elementos depende del servicio.
+- **Solo texto** muestra el texto extraído con números de página. Puedes editarlo en **Revisar y editar el texto que se enviará**. Se admiten hasta 300 000 caracteres extraídos y 60 000 por envío. Si superas el límite, recorta el texto o adjunta menos páginas. Algunos modelos tienen un contexto menor.
+- En modo texto no se incluyen imágenes y puede cambiar el orden de columnas o tablas. Se avisa si hay páginas sin texto. No se aplica OCR automáticamente. Si el PDF solo contiene escaneos, usa el envío completo o aplica OCR antes. Si exige contraseña, usa una copia desbloqueada que tengas permiso para compartir.
+- Si actualizas desde una versión anterior, reinicia Boreal y recarga la página para que el navegador encuentre el lector.
+
+El lector local incluye [PDF.js](https://github.com/mozilla/pdf.js) 6.5.438 de Mozilla, distribuido bajo [Apache 2.0](../web/pdfjs/LICENSE). Sus dos módulos se sirven desde la carpeta web/pdfjs/build del proyecto.
+
+## Optimizar la CPU
+
+Con el equipo libre y un modelo activo, pulsa **Optimizar**. El chat se pausa mientras se prueba el modelo. En discos lentos o con modelos grandes puede tardar varios minutos. **Cancelar prueba** recupera la configuración anterior. **Restablecer** borra el perfil y vuelve al ajuste automático.
+
+Boreal compara el modo automático con la mitad, la cuarta parte y el total de procesadores lógicos disponibles, con un límite de 32. Descarta una generación de calentamiento y mide tres respuestas de 16 tokens por opción. Solo cambia el ajuste si la mediana supera a la automática en más del 5 %. El perfil se guarda por modelo, equipo y motor.
+
+- **Tokens/s** indica la velocidad de generación. Cuanto mayor sea, más deprisa aparecerá el texto.
+- **RAM libre** cambia al abrir o cerrar programas. El porcentaje junto al modelo compara el archivo con la RAM total. El motor y el contexto también necesitan memoria.
+- El resultado de una prueba breve no predice la calidad, el tiempo de carga ni la velocidad con documentos largos.
+
+Esta versión usa CPU, un modelo a la vez y **8192 tokens de contexto** por defecto. Puedes cambiarlo desde el panel (**Ventana de contexto**: `4096`, `8192`, `16384` o `32768` tokens) o fijarlo con la variable de entorno `BOREAL_CTX`. Un contexto mayor permite adjuntar archivos más largos, pero consume más RAM y puede hacer más lento el procesamiento en CPU. No utiliza aceleración GPU ni modifica los pesos.
+
+## API local
+
+| Servicio | Dirección |
+| --- | --- |
+| Administrador | http://127.0.0.1:18081/gestor |
+| Chat | http://127.0.0.1:18081/ |
+| API compatible con clientes OpenAI | http://127.0.0.1:18081/v1 |
+
+Con un modelo activo, prueba este ejemplo en PowerShell. Consulta primero el identificador activo para que puedas cambiar de modelo sin editar el ejemplo.
+
+```powershell
+$api = 'http://127.0.0.1:18081/v1'
+$modelo = (Invoke-RestMethod "$api/models").data[0].id
+$peticion = @{
+  model = $modelo
+  messages = @(@{ role = 'user'; content = 'Hola' })
+  max_tokens = 64
+} | ConvertTo-Json -Depth 5
+$respuesta = Invoke-RestMethod "$api/chat/completions" -Method Post -ContentType 'application/json' -Body $peticion
+$respuesta.choices[0].message.content
+```
+
+**Privacidad.** El chat de **En mi equipo** se procesa en tu PC. Las conversaciones de **En línea** se envían al proveedor elegido. El catálogo envía las búsquedas a Hugging Face y la instalación contacta a los proveedores indicados. La interfaz del chat usa el almacenamiento del navegador. Copiar la carpeta no transfiere ese historial. El servidor escucha solo en 127.0.0.1 y no exige contraseña local. No lo expongas a Internet ni a una red compartida.
+
+## Solución de problemas
+
+| Si ocurre esto | Prueba lo siguiente |
+| --- | --- |
+| La ventana se cierra o faltan archivos | Extrae el ZIP completo. Comprueba que Boreal.cmd y Boreal.sh están junto a src y web. |
+| Windows muestra un aviso de seguridad | Comprueba el origen del ZIP antes de ejecutar archivos. Si el equipo está administrado, consulta a su responsable. |
+| Falló una descarga o la verificación | Revisa la conexión, los permisos y el espacio libre. Vuelve a ejecutar el lanzador de tu sistema. |
+| El navegador no se abre | Abre manualmente http://127.0.0.1:18081/gestor con la consola abierta. |
+| El puerto está ocupado | Comprueba si Boreal ya está abierto. Cierra el proceso anterior desde su consola o cambia BOREAL_PORT. |
+| La biblioteca está vacía | Descarga un GGUF desde el catálogo. Si borraste el ejemplo, Boreal respeta esa decisión. |
+| El motor está incompleto | Cierra Boreal, renombra la carpeta llama de tu sistema como llama-respaldo y abre Boreal para recuperar el motor estándar. Conserva los motores especiales. |
+| El modelo no carga o va lento | Cierra otras aplicaciones, prueba un GGUF más pequeño o espera a que termine la carga desde el disco. |
+
+## Actualizar o desinstalar
+
+**Actualizar:** cierra Boreal y extrae la nueva versión en otra carpeta. Copia tus archivos de `modelos/` antes del primer inicio. Si usas un motor propio, configúralo antes de abrir la nueva versión. Conserva la carpeta anterior hasta verificar que todo funciona.
+
+**Desinstalar:** cierra la consola, guarda los modelos que quieras conservar y elimina la carpeta de Boreal y sus accesos directos. El redistribuible compartido de Microsoft y los datos del navegador se administran por separado.
+
+## Desarrollo
+
+```text
+Boreal.cmd          Instalación y arranque para Windows
+Boreal.sh           Instalación y arranque para Linux
+src/plataforma.mjs  Selección del motor y apertura del escritorio
+src/nvidia.mjs      Catálogo y chat de Nemotron mediante NVIDIA Build
+src/instalar.mjs    Descargas, comprobaciones y preparación
+src/servidor.mjs    API local, gestión del motor y catálogo
+src/biblioteca.mjs  Detección de GGUF y hardware
+src/contexto.mjs    Validación, lectura y sobrecarga RAM del contexto
+src/optimizador.mjs Mediciones y selección del perfil
+src/recomendador.mjs Selección local según la tarea y los recursos
+web/index.html      Panel de control
+web/adjuntos.mjs    Lectura de adjuntos y formatos de cada proveedor
+tests/              Pruebas automatizadas
+runtime/            Node.js y llama.cpp locales
+modelos/            Biblioteca del usuario
+datos/              Selección del modelo y perfiles
+```
+
+Opciones para PowerShell desde la raíz del proyecto en Windows x64.
+
+```powershell
+# Preparar el entorno sin iniciar el servidor
+.\Boreal.cmd --solo-instalar
+
+# Omitir el ejemplo en la primera instalación
+.\Boreal.cmd --sin-modelo
+
+# Iniciar sin abrir una pestaña
+.\Boreal.cmd --sin-navegador
+
+# Ejecutar las pruebas con el Node local
+.\runtime\node.exe --test tests/boreal.test.mjs
+```
+
+Las opciones anteriores son independientes. Para evitar descargar el ejemplo al preparar el entorno, usa `.\Boreal.cmd --solo-instalar --sin-modelo`. Puedes definir `BOREAL_SERVER` con la ruta absoluta de un motor compatible (llama-server.exe en Windows o llama-server en Linux), `BOREAL_PORT` con un puerto alternativo y `BOREAL_CTX` con el tamaño de contexto (`4096`, `8192`, `16384` o `32768`). Con el entorno preparado, también puedes ejecutar `node src/servidor.mjs` usando Node.js 22.16 o superior.
+
+El servidor inicia llama.cpp en un puerto interno temporal con una clave efímera. El navegador y los clientes de la API usan siempre el puerto exterior. Al cambiar de modelo se libera el anterior y se intenta recuperarlo si la carga falla.
+
+### Distribución y créditos
+
+Los directorios `runtime/`, `modelos/` y `datos/` están excluidos de Git. El ZIP de código debe incluir Boreal.cmd, Boreal.sh, el código, las pruebas y esta documentación. El instalador obtiene las dependencias desde sus proveedores. Consulta las licencias de [Node.js](https://github.com/nodejs/node/blob/main/LICENSE), [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE) y [SmolLM2](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) antes de redistribuir sus archivos.

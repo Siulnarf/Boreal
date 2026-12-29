@@ -1,0 +1,286 @@
+import { spawnSync } from 'node:child_process'
+import { formats, prepareFile, chatRequest, readPages, pdfMode } from '../web/adjuntos.mjs'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
+import { candidates, measure, select, readProfile, profileFile } from '../src/optimizador.mjs'
+import { scan } from '../src/biblioteca.mjs'
+
+test('CPU automática y candidatos acotados sin duplicados', () => {
+  assert.deepEqual(candidates(1), [0, 1])
+  assert.deepEqual(candidates(8), [0, 4, 2, 8])
+  assert.ok(Math.max(...candidates(128)) <= 32)
+})
+test('solo cambia la CPU si la mediana mejora más del cinco por ciento', () => {
+  const baseline = { threads: 0, rate: 100 }
+  assert.equal(select([baseline, { threads: 8, rate: 105 }]), baseline)
+  assert.equal(select([baseline, { threads: 2, rate: 109 }, { threads: 4, rate: 110 }]).threads, 4)
+})
+test('un modelo modificado invalida su perfil y se ignoran ajustes corruptos', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'boreal-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const m = { id: 'test', file: path.join(dir, 'test.gguf') }
+  fs.writeFileSync(m.file, 'invalid')
+  const file = profileFile(dir, m, process.execPath)
+  fs.writeFileSync(file, '{')
+  assert.equal(readProfile(file), null)
+  fs.appendFileSync(m.file, '+')
+  assert.notEqual(profileFile(dir, m, process.execPath), file)
+  fs.utimesSync(m.file, 1, 1)
+  fs.writeFileSync(m.file + '.part', '')
+  assert.match(scan(dir)[0].issue, /inválida/)
+  assert.equal(scan(dir).length, 1)
+})
+test('el script de la interfaz se puede compilar', () => {
+  const html = fs.readFileSync(new URL('../web/index.html', import.meta.url), 'utf8')
+  const source = html.split('<script type="module">')[1].split('</script>')[0]
+  const result = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source })
+  assert.equal(result.status, 0, result.stderr.toString())
+})
+
+test('descarta el calentamiento y toma la mediana de las tres respuestas', async (t) => {
+  const lengths = []
+  const rates = [100, 5, 20, 7]
+  t.mock.method(globalThis, 'fetch', async (_, init) => {
+    const n = JSON.parse(init.body).n_predict
+    lengths.push(n)
+    return Response.json({ timings: { predicted_n: n, predicted_per_second: rates.shift() } })
+  })
+  const rate = await measure('http://localhost', 'test', new AbortController().signal)
+  assert.equal(rate, 7)
+  assert.deepEqual(lengths, [3, 16, 16, 16])
+})
+
+test('una generación incompleta no puede convertirse en un perfil', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ timings: { predicted_n: 2, predicted_per_second: 500 } }),
+  )
+  await assert.rejects(
+    measure('http://localhost', 'test', new AbortController().signal),
+    /medición completa/,
+  )
+})
+
+import { nvidia } from '../src/nvidia.mjs'
+import { EventEmitter } from 'node:events'
+import { Readable } from 'node:stream'
+
+function invokeNvidia(payload) {
+  const req = Readable.from(payload ? [Buffer.from(JSON.stringify(payload))] : [])
+  req.method = payload ? 'POST' : 'GET'
+  req.url = '/gestor/nvidia/' + (payload ? 'chat/completions' : 'models')
+  req.headers = { authorization: 'Bearer nvapi-test-only', 'content-type': 'application/json' }
+  return nvidia(req, new EventEmitter(), (_, body, status = 200) => ({ body, status }))
+}
+test('NVIDIA lista solo Nemotron de chat sin reenviar credenciales', async (t) => {
+  const mock = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      data: [
+        { id: 'nvidia/nemotron-3-ultra-550b-a55b' },
+        { id: 'nvidia/nemotron-3.5-embed-8b' },
+        { id: 'nvidia/nemotron-guard' },
+        { id: 'otro/modelo' },
+      ],
+    }),
+  )
+  const r = await invokeNvidia()
+  assert.equal(r.body.data.length, 1)
+  assert.equal(mock.mock.calls[0].arguments[1].headers.Authorization, undefined)
+})
+test('NVIDIA acepta solo mensajes de chat hacia un destino fijo', async (t) => {
+  const mock = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ choices: [{ message: { content: 'OK' } }] }),
+  )
+  const messages = [{ role: 'user', content: 'Hola' }]
+  assert.equal((await invokeNvidia({ model: 'otro/modelo', messages })).status, 400)
+  assert.equal(mock.mock.callCount(), 0)
+  const result = await invokeNvidia({ model: 'nvidia/nemotron-3.5-lightning-30b-a3b', messages })
+  const [url, options] = mock.mock.calls[0].arguments
+  assert.equal(url, 'https://integrate.api.nvidia.com/v1/chat/completions')
+  assert.equal(options.redirect, 'error')
+  assert.equal(options.headers.Authorization, 'Bearer nvapi-test-only')
+  assert.deepEqual(JSON.parse(options.body).messages, messages)
+  assert.equal(result.body.choices[0].message.content, 'OK')
+})
+
+test('los formatos dependen del modelo y del proveedor', () => {
+  assert.ok(formats('NVIDIA', { id: 'nvidia/nemotron-3.5-super-vl-120b-a12b' }).includes('jpg'))
+  assert.ok(!formats('NVIDIA', { id: 'nvidia/nemotron-3-ultra-550b-a55b' }).includes('jpg'))
+  assert.ok(formats('OpenRouter', { id: 'test' }).includes('pdf'))
+  assert.ok(formats('DeepSeek', { id: 'text' }).includes('pdf'))
+})
+test('valida texto, tamaño y tipo antes del envío', async () => {
+  const file = await prepareFile(new File(['áéí'], 'datos.csv'), ['csv'])
+  assert.equal(file.text, 'áéí')
+  await assert.rejects(prepareFile(new File(['no'], 'ejemplo.pdf'), ['pdf']), /PDF válido/)
+  await assert.rejects(prepareFile(new File(['a'.repeat(60001)], 'archivo.txt'), ['txt']), /60 000/)
+  await assert.rejects(prepareFile(new File(['abc'], 'foo.exe'), ['txt']), /formato/)
+})
+test('PDF usa el protocolo del proveedor sin incluir la clave en la URL', () => {
+  const pdf = { name: 'ejemplo.pdf', kind: 'pdf', url: 'data:application/pdf;base64,JVBERg==' }
+  const headers = { Authorization: 'Bearer secret' }
+  const gemini = chatRequest('Google Gemini', {}, 'gemini-2.5-flash', [], 'Lee', pdf, headers)
+  assert.equal(headers['x-goog-api-key'], 'secret')
+  assert.equal(headers.Authorization, undefined)
+  assert.ok(!gemini.url.includes('secret'))
+  assert.equal(gemini.body.contents[0].parts[0].inlineData.data, 'JVBERg==')
+  const router = chatRequest('OpenRouter', { url: 'https://example.com' }, 'test', [], 'Lee', pdf, {})
+  assert.equal(router.body.messages[0].content[1].file.file_data, pdf.url)
+})
+test('Nemotron solo acepta datos de imagen en modelos de visión y nunca URL externas', async (t) => {
+  const mock = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ choices: [{ message: { content: 'OK' } }] }),
+  )
+  const model = 'nvidia/nemotron-3.5-super-vl-120b-a12b'
+  const m = (url, id = model) =>
+    chatRequest('NVIDIA', { url: '/gestor/nvidia' }, id, [], 'Mira', { kind: 'image', url }, {}).body
+  const uri = 'data:image/jpeg;base64,/9j/ABCD'
+  assert.equal((await invokeNvidia(m('https://example.com/image.jpg'))).status, 400)
+  assert.equal((await invokeNvidia(m(uri, 'nvidia/nemotron-3-ultra-550b-a55b'))).status, 400)
+  assert.equal(mock.mock.callCount(), 0)
+  assert.equal((await invokeNvidia(m(uri))).status, 200)
+})
+
+import { recommend } from '../src/recomendador.mjs'
+const G = 2 ** 30
+const sample = { total: 16 * G, free: 8 * G, threads: 8, disk: 30 * G }
+test('distingue conversación y código, y limita por CPU', () => {
+  assert.equal(recommend(sample, [], '', 'chat').pick.id, 'qwen2.5-3b-instruct-q4_k_m.gguf')
+  assert.equal(recommend(sample, [], '', 'code').pick.id, 'qwen2.5-coder-3b-instruct-q4_k_m.gguf')
+  assert.equal(recommend({ ...sample, threads: 4 }, [], '', 'chat').pick.params, 1.5)
+})
+test('no recomienda descargas que exceden disco o memoria', () => {
+  assert.equal(recommend({ ...sample, disk: 100 }, [], '', 'chat').reason, 'disk')
+  assert.equal(recommend({ ...sample, free: G }, [], '', 'chat').pick, null)
+  assert.equal(recommend({ ...sample, free: 4 * G }, [], '', 'chat').pick.params, 0.5)
+})
+test('limita la RAM recuperable a una parte del archivo activo y de la memoria residente', () => {
+  const models = [{ id: 'loyal', size: 6 * G }]
+  const hw = { ...sample, free: G, resident: 5 * G }
+  assert.equal(recommend(hw, models, 'loyal', 'chat').reclaim, 4 * G)
+  assert.equal(recommend(hw, models, '', 'chat').reclaim, 0)
+  assert.ok(
+    Math.abs(recommend({ ...hw, resident: 8 * G }, models, 'loyal', 'chat').reclaim - 4.8 * G) < 1,
+  )
+})
+test('rapidez usa mediciones, omite archivos dañados y no descarga duplicados', () => {
+  const models = [
+    { id: 'start', size: 1e8, rate: 10 },
+    { id: 'bad', size: 1e8, rate: 500, issue: 'no válido' },
+    { id: 'fast', size: 2e8, rate: 100 },
+    { id: 'Qwen2.5-3B-Instruct-Q4_K_M.gguf', size: 2104932768 },
+  ]
+  assert.equal(recommend(sample, models, 'start', 'speed').pick.id, 'fast')
+  assert.equal(recommend({ ...sample, disk: 0 }, models, 'start', 'chat').pick.installed, true)
+})
+
+test('los ocho proveedores permiten adjuntar PDF y solo dos usan el archivo completo', () => {
+  for (const name of [
+    'OpenRouter',
+    'Google Gemini',
+    'NVIDIA',
+    'Groq',
+    'Mistral',
+    'DeepSeek',
+    'Together AI',
+    'Cerebras',
+  ]) {
+    const types = formats(name, { id: 'gemini-2.5-flash' })
+    assert.ok(types.includes('pdf'))
+    assert.equal(
+      pdfMode(name, types),
+      ['Google Gemini', 'OpenRouter'].includes(name) ? 'native' : 'text',
+    )
+  }
+  assert.equal(pdfMode('Google Gemini', formats('Google Gemini', { id: 'gemma-test' })), 'text')
+})
+
+function pdfFixture(pages) {
+  return {
+    numPages: pages.length,
+    getPage: async (n) => ({
+      getTextContent: async () => ({ items: pages[n - 1].map((str) => ({ str, hasEOL: true })) }),
+      cleanup() {},
+    }),
+  }
+}
+test('la extracción conserva páginas y avisa de páginas sin texto', async () => {
+  const result = await readPages(pdfFixture([['Uno', 'Dos'], [], ['Tres']]))
+  assert.equal(result.text, '[Página 1]\nUno\nDos\n\n[Página 3]\nTres')
+  assert.equal(result.skipped, 1)
+  assert.equal(result.pdfPages, 3)
+  result.text = 'Texto revisado'
+  const body = chatRequest('NVIDIA', { url: '/gestor/nvidia' }, 'test', [], 'Resumen', result, {}).body
+  assert.match(body.messages[0].content, /Texto revisado/)
+  assert.doesNotMatch(JSON.stringify(body), /Uno|base64/)
+})
+test('un escaneo sin texto, un PDF excesivo o una lectura cancelada no producen envíos parciales', async () => {
+  await assert.rejects(readPages(pdfFixture([[]])), /OCR/)
+  await assert.rejects(readPages({ numPages: 201 }), /200 páginas/)
+  await assert.rejects(readPages(pdfFixture([['x'.repeat(300001)]])), /extenso/)
+  await assert.rejects(readPages(pdfFixture([['Texto']]), AbortSignal.abort()), { name: 'AbortError' })
+})
+
+import {
+  CONTEXT_SIZES,
+  DEFAULT_CONTEXT,
+  parseContext,
+  readContext,
+  contextOverhead,
+} from '../src/contexto.mjs'
+
+test('valida y lee el tamaño de contexto con respaldo y prioridad de entorno', (t) => {
+  assert.equal(DEFAULT_CONTEXT, 8192)
+  assert.deepEqual(CONTEXT_SIZES, [4096, 8192, 16384, 32768])
+  assert.equal(parseContext('8192'), 8192)
+  assert.equal(parseContext(' 16384 '), 16384)
+  assert.equal(parseContext(32768), 32768)
+  for (const bad of [0, 5000, 'abc', '8192px', '', null, undefined, 65536]) {
+    assert.equal(parseContext(bad), null)
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'boreal-ctx-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const file = path.join(dir, 'contexto.txt')
+  assert.equal(readContext(file, ''), 8192)
+  fs.writeFileSync(file, '16384\n')
+  assert.equal(readContext(file, ''), 16384)
+  assert.equal(readContext(file, '4096'), 4096)
+  fs.writeFileSync(file, 'corrupto')
+  assert.equal(readContext(file, ''), 8192)
+  assert.throws(() => readContext(file, '1234'), /BOREAL_CTX/)
+})
+
+test('un contexto mayor reserva RAM adicional en el recomendador', () => {
+  assert.equal(contextOverhead(4096), 0)
+  assert.ok(contextOverhead(8192) > 0)
+  assert.ok(contextOverhead(16384) > contextOverhead(8192))
+  assert.ok(contextOverhead(32768) > contextOverhead(16384))
+  const tight = { total: 8 * G, free: 4.5 * G, threads: 8, disk: 30 * G }
+  const at4k = recommend(tight, [], '', 'chat', 4096)
+  const at32k = recommend(tight, [], '', 'chat', 32768)
+  assert.ok(at4k.pick && at32k.pick)
+  assert.ok(at32k.pick.params < at4k.pick.params)
+})
+
+import { platformPaths } from '../src/plataforma.mjs'
+
+test('Windows y Linux seleccionan motores separados para cada arquitectura', () => {
+  const root = path.resolve('proyecto con espacios')
+  const windows = platformPaths(root, 'win32', 'x64')
+  assert.equal(windows.executable, path.join(root, 'runtime', 'llama', 'llama-server.exe'))
+  for (const arch of ['x64', 'arm64']) {
+    const linux = platformPaths(root, 'linux', arch)
+    assert.equal(linux.executable, path.join(root, 'runtime', 'linux-' + arch, 'llama', 'llama-server'))
+    assert.notEqual(linux.runtime, windows.runtime)
+  }
+  assert.throws(() => platformPaths(root, 'linux', 'ia32'), /Linux/)
+})
+
+test('el lanzador Linux conserva saltos LF y el instalador detecta su plataforma', () => {
+  const text = fs.readFileSync(new URL('../Boreal.sh', import.meta.url), 'utf8')
+  assert.ok(text.startsWith('#!/usr/bin/env bash\n'))
+  assert.ok(!text.includes('\r'))
+  for (const arch of ['x86_64', 'aarch64']) assert.ok(text.includes(arch))
+})

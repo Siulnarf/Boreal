@@ -1,0 +1,20 @@
+/modelos/
+/runtime/
+/datos/
+/node_modules/
+*.gguf
+*.part
+*.log
+*.exe
+*.dll
+.env*
+*.lnk
+/dist/
+
+# Archivos locales anteriores al cambio de nombre
+/Nexora-0.6.1-context-fix/
+/Nexora.cmd
+/Nexora.sh
+/tests/nexora.test.mjs
+/Boreal-0.6.1-Windows-x64.zip
+/*.zip

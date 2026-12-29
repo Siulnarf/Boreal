@@ -1,0 +1,1963 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BOREAL · Modelos</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f7fa;
+      color: #191c31;
+      font:
+        15px/1.5 'Segoe UI',
+        sans-serif;
+    }
+    main,
+    header > div {
+      width: min(990px, 92%);
+      margin: auto;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid #e5e6ec;
+    }
+    header > div,
+    .row,
+    .spread,
+    form,
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header > div,
+    .spread {
+      justify-content: space-between;
+    }
+    header > div {
+      height: 76px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      gap: 10px;
+    }
+    .brand svg {
+      width: 34px;
+    }
+    code {
+      font-size: 13px;
+      color: #62697f;
+    }
+    main {
+      padding: 36px 0 60px;
+    }
+    .hero {
+      isolation: isolate;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(112deg, #181936 30%, #3e327c);
+      color: white;
+      padding: 32px 36px;
+      border-radius: 22px;
+    }
+    .hero svg {
+      position: absolute;
+      right: 0;
+      top: 0;
+      height: 100%;
+      width: 60%;
+      z-index: -1;
+    }
+    #status {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    #status:before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffc76c;
+    }
+    #status.ready:before {
+      background: #65efc0;
+      box-shadow: 0 0 0 4px #65efc01f;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 38px);
+      letter-spacing: -1px;
+      margin: 10px 0 0;
+      max-width: 80%;
+      overflow-wrap: anywhere;
+      line-height: 1.2;
+    }
+    .hero p {
+      color: #d4d3ee;
+      margin: 9px 0 22px;
+    }
+    button,
+    a,
+    input {
+      font: inherit;
+      border-radius: 10px;
+    }
+    button,
+    a {
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      background: #5944ce;
+      color: white;
+      border: 0;
+      padding: 11px 18px;
+      display: inline-block;
+      white-space: nowrap;
+    }
+    button:hover,
+    a:hover {
+      filter: brightness(0.93);
+    }
+    button:disabled,
+    [aria-disabled='true'] {
+      opacity: 0.55;
+      cursor: default;
+      pointer-events: none;
+    }
+    #chat {
+      background: white;
+      color: #252042;
+      padding: 12px 22px;
+    }
+    #chat span {
+      margin-left: 16px;
+    }
+    h2 {
+      font-size: 22px;
+      margin: 32px 0 16px;
+      letter-spacing: -0.6px;
+    }
+    .panel {
+      background: white;
+      border: 1px solid #e2e4ec;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .item {
+      padding: 19px 22px;
+    }
+    .item + .item {
+      border-top: 1px solid #ebecf2;
+    }
+    .row,
+    .text {
+      min-width: 0;
+    }
+    .text {
+      overflow-wrap: anywhere;
+    }
+    .text b {
+      font-weight: 600;
+      font-size: 16px;
+    }
+    small,
+    .hint {
+      display: block;
+      color: #646b80;
+      font-size: 13px;
+      margin-top: 3px;
+    }
+    .icon {
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      width: 46px;
+      height: 46px;
+      flex: none;
+      background: #eeeaff;
+      color: #5743c2;
+      font-size: 21px;
+      font-weight: 700;
+    }
+    .item:nth-child(even) .icon {
+      background: #e1f4fa;
+      color: #20718e;
+    }
+    .green {
+      color: #137150;
+      background: #e3f8ef;
+      padding: 6px 13px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .soft {
+      background: #efecff;
+      color: #4936b6;
+    }
+    form {
+      padding: 20px 20px 0;
+      gap: 9px;
+    }
+    input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #ced2df;
+      padding: 11px 14px;
+    }
+    input:focus {
+      outline: 2px solid #9683fe;
+    }
+    #results {
+      max-height: 415px;
+      overflow: auto;
+      border-top: 1px solid #eeeef4;
+    }
+    #results .item {
+      padding-block: 14px;
+    }
+    .hint {
+      margin: 10px 21px 19px;
+    }
+    .hint button {
+      background: none;
+      color: #5944ce;
+      padding: 3px 6px;
+      font-size: 13px;
+    }
+    #download,
+    #alert {
+      margin-top: 16px;
+      padding: 16px 20px;
+      overflow-wrap: anywhere;
+    }
+    #alert {
+      color: #902413;
+      background: #ffebe5;
+      border-radius: 12px;
+    }
+    progress {
+      width: 100%;
+      accent-color: #6247d4;
+    }
+    footer {
+      text-align: center;
+      margin: 24px;
+      color: #69718a;
+      font-size: 13px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 630px) {
+      main {
+        padding-top: 18px;
+      }
+      .hero {
+        padding: 24px;
+      }
+      .hero svg {
+        opacity: 0.45;
+      }
+      .item {
+        padding: 15px 12px;
+      }
+      .icon {
+        display: none;
+      }
+      .text b {
+        font-size: 14px;
+      }
+      button {
+        padding: 10px 12px;
+      }
+      form {
+        padding: 13px 12px 0;
+      }
+      .hint {
+        margin: 10px 12px;
+      }
+      .spread {
+        gap: 9px;
+      }
+      code {
+        font-size: 11px;
+      }
+      .brand {
+        font-size: 17px;
+      }
+      .hero p {
+        font-size: 13px;
+      }
+      h1 {
+        max-width: 100%;
+      }
+    }
+    .brand {
+      letter-spacing: 2px;
+    }
+    .specs {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr;
+      margin: 16px 0 30px;
+    }
+    .specs div {
+      padding: 19px 21px;
+    }
+    .specs div + div {
+      border-left: 1px solid #e6e6ef;
+    }
+    .specs b {
+      display: block;
+      margin: 5px 0;
+      font-size: 17px;
+      line-height: 1.3;
+    }
+    .specs label {
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: #6352c5;
+    }
+    #folderPath {
+      overflow-wrap: anywhere;
+      font:
+        13px Consolas,
+        monospace;
+      color: #6250bc;
+    }
+    .libraryHead h2 {
+      margin: 0;
+    }
+    .folderNote {
+      margin: 10px 0 16px;
+    }
+    .libraryHead button {
+      padding: 10px 13px;
+    }
+    @media (max-width: 720px) {
+      .specs {
+        grid-template-columns: 1fr 1fr;
+      }
+      .specs div:first-child {
+        grid-column: 1/-1;
+        border-bottom: 1px solid #eee;
+      }
+      .specs div {
+        padding: 13px;
+      }
+      .specs div:nth-child(2) {
+        border: 0;
+      }
+      .specs b {
+        font-size: 15px;
+      }
+      .libraryHead h2 {
+        font-size: 19px;
+      }
+    }
+    #tuner {
+      margin: -12px 0 30px;
+      padding: 20px 22px;
+    }
+    #tuner strong {
+      font-size: 17px;
+    }
+    #tuner .spread {
+      flex-wrap: wrap;
+    }
+    #tuner .row {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #scores:empty {
+      display: none;
+    }
+    #scores {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+      margin-top: 15px;
+      gap: 8px;
+    }
+    #scores div {
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #f6f7fa;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    #scores .selected {
+      background: #e3f8ef;
+      color: #137150;
+    }
+    .ctx-row {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #ebecf2;
+      flex-wrap: wrap;
+    }
+    #ctxSelect {
+      font: inherit;
+      font-size: 14px;
+      border: 1px solid #ced2df;
+      border-radius: 10px;
+      background: white;
+      color: inherit;
+      padding: 9px 12px;
+    }
+    #ctxSelect:focus {
+      outline: 2px solid #9683fe;
+    }
+    .modes {
+      display: flex;
+      gap: 5px;
+      padding: 5px;
+      border: 1px solid #dedfeb;
+      border-radius: 14px;
+      background: #eaeaf2;
+      width: fit-content;
+      margin-bottom: 22px;
+    }
+    .modes button {
+      background: transparent;
+      color: #50526c;
+      padding: 10px 22px;
+    }
+    .modes button[aria-pressed='true'] {
+      color: #4e39bc;
+      background: white;
+      box-shadow: 0 1px 5px #23265218;
+    }
+    #cloud {
+      display: grid;
+      grid-template-columns: minmax(270px, 34%) minmax(0, 1fr);
+      align-items: start;
+      gap: 18px;
+    }
+    #cloud aside {
+      padding: 22px;
+    }
+    #cloud h2 {
+      margin: 0 0 10px;
+    }
+    #cloud label {
+      display: block;
+      margin: 16px 0 6px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    #cloud select,
+    #cloud textarea {
+      width: 100%;
+      font: inherit;
+      color: inherit;
+      border-radius: 10px;
+      border: 1px solid #ced2df;
+      background: white;
+      padding: 10px;
+      min-width: 0;
+    }
+    #cloud select {
+      font-size: 14px;
+      text-overflow: ellipsis;
+    }
+    #cloud a {
+      background: transparent;
+      color: #5743bd;
+      font-size: 13px;
+      padding: 6px 0;
+    }
+    #cloud p {
+      margin: 0;
+      color: #656880;
+      font-size: 14px;
+    }
+    #cloud .wide {
+      width: 100%;
+      margin-top: 10px;
+    }
+    .onlineChat {
+      display: flex;
+      flex-direction: column;
+      min-height: 540px;
+    }
+    .onlineChat .spread {
+      padding: 18px 20px;
+      background: #222044;
+      color: white;
+      flex-wrap: wrap;
+    }
+    #remoteName {
+      overflow-wrap: anywhere;
+      min-width: 0;
+      flex: 1;
+    }
+    #thread {
+      padding: 20px;
+      max-height: 55vh;
+      min-height: 250px;
+      overflow: auto;
+      flex: 1;
+    }
+    #thread article {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #f2f3f9;
+      margin: 0 0 14px;
+      max-width: 92%;
+      width: fit-content;
+    }
+    #thread .mine {
+      background: #eeeaff;
+      margin-left: auto;
+      color: #372a7c;
+    }
+    #thread b {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+    #thread .empty {
+      text-align: center;
+      margin: 68px auto 0;
+      max-width: 340px;
+    }
+    #thread .empty strong {
+      display: block;
+      color: #282847;
+      margin-bottom: 8px;
+      font-size: 19px;
+    }
+    #cloud form {
+      display: block;
+      padding: 16px;
+      border-top: 1px solid #e9eaf1;
+    }
+    #cloud textarea {
+      resize: vertical;
+      min-height: 84px;
+    }
+    #cloud form .row {
+      margin-top: 10px;
+      justify-content: space-between;
+    }
+    #notice {
+      color: #8d361a;
+      padding: 0 18px 10px;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+    #notice:empty {
+      display: none;
+    }
+    #price {
+      margin: 9px 0;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 760px) {
+      #cloud {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .modes {
+        width: 100%;
+      }
+      .modes button {
+        flex: 1;
+        padding: 10px;
+      }
+      .onlineChat {
+        min-height: 420px;
+      }
+    }
+
+    #cloud .attach-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    #fileHelp {
+      flex: 1;
+      min-width: 146px;
+      line-height: 1.4;
+    }
+    #attached {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      background: #f2f1fa;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    #attached img {
+      width: 62px;
+      height: 62px;
+      object-fit: contain;
+      background: white;
+      border-radius: 8px;
+    }
+    #attached .text {
+      flex: 1;
+      font-size: 14px;
+    }
+    #removeFile {
+      padding: 7px 10px;
+      background: white;
+      color: #5a3fb8;
+    }
+    #cloud form.dragging {
+      outline: 2px dashed #6751db;
+      outline-offset: -5px;
+      background: #f8f6ff;
+    }
+    #attach {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    #cloud #privacy {
+      overflow-wrap: anywhere;
+    }
+
+    #advisor {
+      padding: 21px 22px;
+      margin: -12px 0 30px;
+      background: linear-gradient(125deg, #fff 40%, #f2efff);
+      border-color: #dad4f4;
+    }
+    #advisor .spread {
+      flex-wrap: wrap;
+    }
+    #advisor h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+    #purpose {
+      margin: 14px 0;
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    #purpose button {
+      font-size: 13px;
+      padding: 8px 13px;
+      background: #eeedf7;
+      color: #4e4776;
+    }
+    #purpose button[aria-pressed='true'] {
+      background: #5540c4;
+      color: white;
+    }
+    #suggestion {
+      border-top: 1px solid #dedcee;
+      padding-top: 16px;
+    }
+    #pickTitle {
+      font-size: 18px;
+      overflow-wrap: anywhere;
+    }
+    #advisor p {
+      font-size: 14px;
+      margin: 7px 0;
+      color: #50536d;
+    }
+    #advisor details {
+      color: #545777;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    #advisor summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    #advisor .text {
+      flex: 1;
+      min-width: min(215px, 100%);
+    }
+    #pickAction {
+      white-space: normal;
+    }
+    #advisor progress {
+      width: 100%;
+      margin-top: 10px;
+      accent-color: #5944ce;
+      height: 9px;
+    }
+    @media (max-width: 550px) {
+      #advisor {
+        padding: 16px;
+      }
+      #purpose button {
+        padding: 8px 9px;
+        font-size: 12px;
+      }
+    }
+    #pdfReview {
+      margin: 0 0 14px;
+      border: 1px solid #dedbed;
+      border-radius: 12px;
+      background: #fafaff;
+      padding: 12px;
+    }
+    #pdfReview summary {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: #4936b6;
+    }
+    #cloud #pdfText {
+      margin-top: 10px;
+      min-height: 135px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    #pdfCount.invalid {
+      color: #9e3416;
+      font-weight: 600;
+    }
+  </style>
+  <header>
+    <div>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" fill="none">
+          <defs>
+            <linearGradient id="borealMark" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#22c5a8" />
+              <stop offset="0.55" stop-color="#4f46e5" />
+              <stop offset="1" stop-color="#7c3aed" />
+            </linearGradient>
+          </defs>
+          <rect width="36" height="36" rx="11" fill="url(#borealMark)" />
+          <path d="M12 26V10h6.8a4 4 0 0 1 0 8H12m0 0h7.6a4 4 0 0 1 0 8H12" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" /></svg
+        >BOREAL
+      </div>
+      <code id="address">127.0.0.1:18081</code>
+    </div>
+  </header>
+  <main>
+    <nav class="modes" aria-label="Origen del modelo">
+      <button id="localTab" aria-controls="localArea" aria-pressed="true">En mi equipo</button>
+      <button id="cloudTab" aria-controls="cloud" aria-pressed="false">En línea</button>
+    </nav>
+    <div id="localArea">
+      <section class="hero">
+        <svg id="wave" viewBox="0 0 600 260" preserveAspectRatio="none"></svg>
+        <div id="status">Conectando</div>
+        <h1 id="title">Motor local</h1>
+        <p>CPU &nbsp; · &nbsp; <span id="ctxLabel">8192</span> tokens de contexto &nbsp; · &nbsp; llama.cpp</p>
+        <a id="chat" aria-disabled="true" target="_blank" rel="noopener">Abrir chat <span>↗</span></a>
+      </section>
+      <div id="alert" role="alert" hidden></div>
+      <section class="panel specs">
+        <div><label>PROCESADOR</label><b id="cpu">…</b><small id="threads"></small></div>
+        <div><label>MEMORIA RAM</label><b id="ram">…</b><small id="free"></small></div>
+        <div>
+          <label>GENERACIÓN</label><b id="speed">Sin medir</b
+          ><small id="speedNote">Envía un mensaje en el chat.</small>
+        </div>
+      </section>
+      <section id="advisor" class="panel">
+        <div class="spread">
+          <h2>Recomendado para tu equipo</h2>
+          <button class="soft" id="analyze">Analizar equipo</button>
+        </div>
+        <div id="purpose" role="group" aria-label="Uso principal">
+          <button data-goal="chat" aria-pressed="true">Conversación</button>
+          <button data-goal="code" aria-pressed="false">Programación</button>
+          <button data-goal="speed" aria-pressed="false">Rapidez</button>
+        </div>
+        <div id="suggestion" aria-live="polite">
+          <div class="spread">
+            <div class="text">
+              <strong id="pickTitle">Preparando el análisis…</strong><small id="pickSource"></small>
+            </div>
+            <button id="pickAction" hidden></button>
+          </div>
+          <p id="pickReason"></p>
+          <progress id="pickBar" aria-label="RAM prevista sobre el presupuesto" hidden></progress>
+          <small id="pickMemory"></small>
+          <details id="method" hidden>
+            <summary>¿Cómo se calcula?</summary>
+            <p id="calculation"></p>
+            <p>
+              Se reserva el 15 % de la RAM o 1 GiB, lo que sea mayor. Para cada GGUF se estima su tamaño
+              más un 25 % y 0,75 GiB (con margen adicional si el contexto supera 4 096 tokens). Es una
+              orientación, no una garantía.
+            </p>
+            <p>
+              Conversación y programación comparan variantes Qwen2.5 Q4_K_M según los hilos disponibles,
+              la memoria y el disco. Rapidez prioriza mediciones de Optimizar. La prueba no mide calidad.
+              El motor usa CPU y no suma la VRAM.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section id="tuner" class="panel">
+        <div class="spread">
+          <div>
+            <strong>Ajuste de CPU</strong>
+            <small id="tuneInfo" aria-live="polite"
+              >Selecciona un modelo para medir su rendimiento.</small
+            >
+          </div>
+          <div class="row">
+            <button class="soft" id="reset" hidden>Restablecer</button>
+            <button id="tune" disabled>Optimizar</button>
+          </div>
+        </div>
+        <div id="scores"></div>
+        <div class="spread ctx-row">
+          <div>
+            <strong>Ventana de contexto</strong>
+            <small id="ctxInfo" aria-live="polite"
+              >Aumenta este valor si adjuntas archivos largos o conversaciones extensas. Más contexto usa
+              más RAM.</small
+            >
+          </div>
+          <div class="row">
+            <select id="ctxSelect" aria-label="Tamaño de contexto en tokens">
+              <option value="4096">4 096 tokens</option>
+              <option value="8192">8 192 tokens</option>
+              <option value="16384">16 384 tokens</option>
+              <option value="32768">32 768 tokens</option>
+            </select>
+            <button class="soft" id="ctxApply" disabled>Aplicar</button>
+          </div>
+        </div>
+      </section>
+      <div class="spread libraryHead">
+        <h2>Mis modelos</h2>
+        <button class="soft" id="folder">Abrir carpeta ↗</button>
+      </div>
+      <p class="folderNote">
+        <small
+          >Copia aquí tus archivos GGUF individuales. Aparecerán automáticamente. Espera a que termine la
+          copia antes de activarlos.</small
+        ><span id="folderPath"></span>
+      </p>
+      <section class="panel" id="models"></section>
+      <div id="download" class="panel" hidden>
+        <div class="spread">
+          <div class="text"><b id="jobName"></b><small id="jobState"></small></div>
+          <button id="cancel" class="soft">Cancelar</button>
+        </div>
+        <progress id="progress"></progress>
+      </div>
+      <h2>Explorar Hugging Face</h2>
+      <section class="panel">
+        <form>
+          <input
+            required
+            maxlength="120"
+            aria-label="Modelo o repositorio"
+            placeholder="Busca un modelo o pega un enlace de Hugging Face"
+          /><button>Buscar</button>
+        </form>
+        <div class="hint">
+          Prueba con <button>Qwen2.5</button><button>Gemma</button><button>Llama</button> · Repositorios
+          públicos, archivos GGUF individuales.
+        </div>
+        <div id="results"></div>
+      </section>
+      <footer>
+        La proporción compara el archivo con la RAM total. El motor, el contexto y otros programas
+        también necesitan memoria.<br />El rendimiento varía según el procesador, la memoria y el modelo.
+        Este motor usa solo CPU.
+      </footer>
+    </div>
+    <section id="cloud" hidden>
+      <aside class="panel">
+        <h2>Modelos en línea</h2>
+        <p>El proveedor ejecuta el modelo. Tu modelo local sigue cargado y disponible.</p>
+        <label for="provider">Proveedor</label>
+        <select id="provider"></select>
+        <label for="token">Clave API personal</label>
+        <input
+          id="token"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Pega tu clave aquí"
+        />
+        <a id="getKey" target="_blank" rel="noopener noreferrer">Obtener clave ↗</a>
+        <small>Boreal no guarda tu clave en disco. Evita equipos compartidos.</small>
+        <button class="wide soft" id="catalog">Consultar catálogo</button>
+        <small id="catalogInfo"></small>
+        <label for="filterModels">Buscar modelo</label>
+        <input id="filterModels" type="search" placeholder="Nombre o familia" disabled />
+        <label id="freeLabel"
+          ><input type="checkbox" id="freeOnly" style="width: auto; margin-right: 6px" />Solo tarifa cero
+          por token</label
+        >
+        <label for="remoteModel">Modelo remoto</label>
+        <select id="remoteModel" disabled>
+          <option value="">Consulta el catálogo</option>
+        </select>
+        <small id="price"></small>
+        <button id="forget" class="wide soft">Borrar clave y conversación</button>
+      </aside>
+      <div class="panel onlineChat">
+        <div class="spread">
+          <strong id="remoteName">Chat en línea</strong
+          ><button id="newChat" class="soft">Nuevo chat</button>
+        </div>
+        <div id="thread" aria-live="polite"></div>
+        <div id="notice" role="status"></div>
+        <form id="remoteForm">
+          <div class="attach-line">
+            <button type="button" id="attach" class="soft" disabled>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M21 11 12 20a6 6 0 0 1-8-9l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8" />
+              </svg>
+              Adjuntar
+            </button>
+            <input type="file" id="chooseFile" hidden aria-label="Elegir archivo" />
+            <small id="fileHelp"></small>
+          </div>
+          <div id="attached" hidden aria-live="polite">
+            <img id="thumb" alt="Vista previa" hidden />
+            <div class="text"><strong id="fileName"></strong><small id="fileDetail"></small></div>
+            <button type="button" id="removeFile">Quitar</button>
+          </div>
+          <details id="pdfReview" hidden>
+            <summary>Revisar y editar el texto que se enviará</summary>
+            <textarea
+              id="pdfText"
+              rows="6"
+              aria-label="Texto extraído del PDF"
+              spellcheck="false"
+              autocomplete="off"
+            ></textarea>
+            <small id="pdfCount" aria-live="polite"></small>
+          </details>
+          <textarea
+            id="draft"
+            maxlength="12000"
+            rows="3"
+            placeholder="Escribe un mensaje para el modelo remoto…"
+            aria-label="Mensaje remoto"
+            required
+          ></textarea>
+          <div class="row">
+            <small id="privacy"></small><button id="send" disabled>Enviar</button
+            ><button type="button" id="cancelRemote" hidden>Detener</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { formats, prepareFile, chatRequest } from '/gestor/adjuntos.mjs'
+    document.getElementById('address').textContent = location.host
+    const $ = (id) => document.getElementById(id)
+    for (let i = 0; i < 48; i++) {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+      p.setAttribute(
+        'd',
+        'M 0 ' +
+          (200 + i * 2) +
+          ' C 200 ' +
+          (260 - i * 6) +
+          ' 230 ' +
+          (-120 + i * 10) +
+          ' 390 ' +
+          (110 + i * 2) +
+          ' S 565 ' +
+          (190 - i * 6) +
+          ' 660 ' +
+          (35 + i * 4),
+      )
+      p.setAttribute('stroke', 'hsl(' + (260 - i * 0.95) + ' 96% 76% / .55)')
+      p.setAttribute('fill', 'none')
+      $('wave').append(p)
+    }
+    const size = (n) => (n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : (n / 1e6).toFixed(1) + ' MB')
+    function el(tag, text, cls = '') {
+      const e = document.createElement(tag)
+      e.className = cls
+      e.textContent = text
+      return e
+    }
+    function button(text, fn, cls = 'soft') {
+      const b = el('button', text, cls)
+      b.onclick = () => Promise.resolve(fn()).catch((e) => warn(e.message))
+      return b
+    }
+    function row(name, desc, action, icon = false) {
+      const box = el('div', '', 'item spread'),
+        left = el('div', '', 'row'),
+        txt = el('div', '', 'text')
+      if (icon) left.append(el('div', name[0].toUpperCase(), 'icon'))
+      txt.append(el('b', name), el('small', desc))
+      left.append(txt)
+      box.append(left, action)
+      return box
+    }
+    async function api(action, data = {}, post = false) {
+      const r = await fetch('/gestor/' + action + '?' + new URLSearchParams(data), {
+        method: post ? 'POST' : 'GET',
+        headers: { 'X-Estudio': '1' },
+      })
+      const j = await r.json()
+      if (!r.ok) throw Error(j.error)
+      return j
+    }
+    function warn(s) {
+      $('alert').hidden = !s
+      $('alert').textContent = s
+    }
+    let state = {},
+      signature = '',
+      message = ''
+    const gib = (n) => (n / 2 ** 30).toFixed(1) + ' GiB'
+    function footprint(bytes) {
+      const total = state.hardware?.total
+      if (!total) return size(bytes)
+      const pct = Math.ceil((bytes * 100) / total)
+      return (
+        size(bytes) +
+        ' · ' +
+        pct +
+        ' % de la RAM total' +
+        (pct >= 75 ? ' · Poco margen para el sistema' : '')
+      )
+    }
+    $('folder').onclick = () => api('carpeta', {}, true).catch((e) => warn(e.message))
+    const results = $('results')
+    const threadsLabel = (n) => (n ? n + ' hilos' : 'Automático')
+    function showTuner(s) {
+      const t = s.tuning,
+        p = s.profile
+      $('tune').disabled = t ? !!t.restoring : !s.active || s.busy
+      $('tune').textContent = t ? 'Cancelar prueba' : p ? 'Volver a medir' : 'Optimizar'
+      $('reset').hidden = !p || !!t
+      $('reset').disabled = s.busy
+      const info = t
+        ? t.restoring
+          ? 'Recargando modelo…'
+          : 'Prueba ' + t.step + ' de ' + t.total + ' · ' + threadsLabel(t.threads)
+        : p
+          ? 'Perfil aplicado · ' + threadsLabel(p.threads) + ' · Mediana de tres pruebas en tokens/s'
+          : 'Compara la generación con distintos hilos. El chat se pausa durante la prueba.'
+      $('tuneInfo').textContent = info
+      $('scores').replaceChildren(
+        ...(t?.results || p?.results || []).map((r) => {
+          const cell = el('div', r.rate.toFixed(2) + ' t/s', r.threads === p?.threads ? 'selected' : '')
+          cell.prepend(el('small', threadsLabel(r.threads)))
+          return cell
+        }),
+      )
+    }
+    async function configure(action) {
+      warn('')
+      await api(action, {}, true)
+      await refresh()
+    }
+    $('tune').onclick = () => {
+      if (
+        !state.tuning &&
+        !confirm(
+          'Se pausará el chat y se recargará el modelo varias veces. Puede tardar unos minutos. Se guardará un ajuste solo si supera al automático en más del 5 %. ¿Continuar?',
+        )
+      )
+        return
+      configure(state.tuning ? 'detener' : 'optimizar').catch((e) => warn(e.message))
+    }
+    $('reset').onclick = () => {
+      if (confirm('¿Borrar la medición de este modelo y recargar con la configuración automática?'))
+        configure('restablecer').catch((e) => warn(e.message))
+    }
+    let syncedContext = null
+    function updateCtxButton() {
+      const busy = !!state.loading || !!state.tuning || !!state.contextLocked
+      const selected = Number($('ctxSelect').value)
+      $('ctxSelect').disabled = busy
+      $('ctxApply').disabled = busy || selected === state.contextSize
+    }
+    function showContext(s) {
+      const current = s.contextSize || 8192
+      $('ctxLabel').textContent = String(current)
+      if (Array.isArray(s.contextSizes) && s.contextSizes.length) {
+        const values = Array.from($('ctxSelect').options, (o) => Number(o.value))
+        if (JSON.stringify(values) !== JSON.stringify(s.contextSizes)) {
+          $('ctxSelect').replaceChildren(
+            ...s.contextSizes.map((n) => new Option(n.toLocaleString('es-CL') + ' tokens', String(n))),
+          )
+          syncedContext = null
+        }
+      }
+      if (syncedContext !== current) {
+        syncedContext = current
+        $('ctxSelect').value = String(current)
+      }
+      $('ctxInfo').textContent = s.contextLocked
+        ? 'Fijado en ' + current + ' tokens mediante la variable BOREAL_CTX.'
+        : 'Aumenta este valor si adjuntas archivos largos o conversaciones extensas. Más contexto usa más RAM.'
+      updateCtxButton()
+    }
+    $('ctxSelect').onchange = updateCtxButton
+    $('ctxApply').onclick = async () => {
+      const next = Number($('ctxSelect').value)
+      if (!next || next === state.contextSize) return
+      if (
+        state.active &&
+        !confirm(
+          'Se recargará el modelo activo con ' +
+            next.toLocaleString('es-CL') +
+            ' tokens de contexto. Un contexto mayor consume más RAM. ¿Continuar?',
+        )
+      )
+        return
+      warn('')
+      $('ctxApply').disabled = true
+      try {
+        await api('contexto', { size: String(next) }, true)
+        await refresh()
+      } catch (e) {
+        warn(e.message)
+        updateCtxButton()
+      }
+    }
+    let goal = 'chat',
+      report = null,
+      analysisKey = '',
+      analyzing = false
+    const fingerprint = (s) => JSON.stringify([s.active, s.models, s.profile?.rate, s.contextSize])
+    function drawAdvice() {
+      const r = report?.choices[goal],
+        m = r?.pick
+      const button = $('pickAction')
+      button.hidden = !m
+      $('method').hidden = !r
+      $('pickBar').hidden = !m
+      $('pickSource').textContent = $('pickMemory').textContent = $('pickReason').textContent = ''
+      if (!r) {
+        $('pickTitle').textContent = state.loading
+          ? 'Esperando al motor local…'
+          : 'Analizando el equipo…'
+        return
+      }
+      $('calculation').textContent =
+        'En la última lectura había ' +
+        gib(report.hw.free) +
+        ' libres. ' +
+        (r.reclaim
+          ? 'Al cambiar de modelo se estima que se liberarán ' +
+            gib(r.reclaim) +
+            ' (80 % del menor valor entre la memoria residente y el archivo activo). '
+          : '') +
+        'Se reservan ' +
+        gib(r.reserve) +
+        ' para otras tareas. ' +
+        (report.hw.disk !== null
+          ? gib(report.hw.disk) + ' libres en el disco de modelos.'
+          : 'No se pudo leer el espacio en disco.')
+      if (!m) {
+        $('pickTitle').textContent =
+          r.reason === 'disk' ? 'Espacio insuficiente en disco' : 'Poco margen de memoria'
+        $('pickReason').textContent =
+          r.reason === 'disk'
+            ? 'Libera espacio en la unidad de modelos y vuelve a analizar.'
+            : 'Cierra aplicaciones y vuelve a analizar. El margen estimado para el modelo es de ' +
+              gib(r.budget) +
+              '.'
+        return
+      }
+      $('pickTitle').textContent = m.name
+      $('pickSource').textContent =
+        (m.installed ? 'En tu biblioteca' : 'Hugging Face') +
+        ' · ' +
+        size(m.size) +
+        ' · ' +
+        (m.rate ? m.rate.toFixed(2) + ' tokens/s medidos' : 'Velocidad sin medir')
+      const reasons = {
+        chat: 'Para conversar en español, esta es la variante general más grande de la selección que cabe en el presupuesto estimado para tu CPU.',
+        code: 'Para escribir y revisar código, esta es la mayor variante Coder de la selección que se ajusta al equipo.',
+        speed:
+          'Sin pruebas locales comparables, se sugiere una variante ligera para reducir el consumo.',
+        fastest:
+          'Es el más rápido de los modelos medidos que puedes usar ahora. Los modelos pequeños pueden perder precisión en tareas complejas.',
+        onlyMeasured:
+          'Es el único candidato con una medición local disponible. Usa Optimizar en otro modelo para compararlos.',
+        smallest: 'Es el archivo local más pequeño disponible. Usa Optimizar para medir su velocidad.',
+      }
+      $('pickReason').textContent = reasons[r.reason]
+      if (
+        (goal === 'chat' || goal === 'code') &&
+        !m.installed &&
+        m.params < 3 &&
+        report.hw.threads >= 8
+      ) {
+        const more = 2104932800 * 1.25 + 0.75 * 2 ** 30 - r.budget
+        if (more > 0 && report.hw.disk > 2604932800)
+          $('pickReason').textContent +=
+            ' Para probar la variante 3B, libera aproximadamente ' +
+            (Math.ceil((more / 2 ** 30) * 10) / 10).toFixed(1) +
+            ' GiB más de RAM y vuelve a analizar.'
+      }
+      if (m.id === state.active && m.need > r.budget)
+        $('pickReason').textContent =
+          'Ya está cargado, pero el margen estimado es bajo. Cierra otras aplicaciones si notas lentitud.'
+      $('pickBar').max = Math.max(1, r.budget, m.need)
+      $('pickBar').value = m.need
+      $('pickMemory').textContent =
+        'RAM estimada del modelo · ' +
+        gib(m.need) +
+        ' / ' +
+        gib(r.budget) +
+        ' de presupuesto' +
+        (r.reclaim ? ' tras liberar el modelo activo' : '')
+      button.textContent =
+        m.id === state.active ? 'Abrir chat ↗' : m.installed ? 'Activar' : 'Descargar · ' + size(m.size)
+      button.disabled = !!state.loading || (!m.installed && state.busy)
+    }
+    async function analyze() {
+      if (analyzing || state.loading || !state.models) return
+      analyzing = true
+      const key = fingerprint(state)
+      analysisKey = key
+      report = null
+      drawAdvice()
+      $('analyze').disabled = true
+      try {
+        const result = await api('recomendar')
+        if (key !== fingerprint(state) || result.active !== state.active) {
+          analysisKey = ''
+          return
+        }
+        report = result
+        drawAdvice()
+      } catch (e) {
+        $('pickTitle').textContent = 'Análisis no disponible'
+        $('pickReason').textContent = e.message
+      } finally {
+        analyzing = false
+        $('analyze').disabled = !!state.loading
+        $('analyze').textContent = 'Volver a analizar'
+      }
+    }
+    $('analyze').onclick = analyze
+    for (const tab of document.querySelectorAll('#purpose button'))
+      tab.onclick = () => {
+        goal = tab.dataset.goal
+        for (const t of tab.parentElement.children) t.setAttribute('aria-pressed', String(t === tab))
+        drawAdvice()
+      }
+    $('pickAction').onclick = async () => {
+      const m = report?.choices[goal].pick
+      if (!m || analysisKey !== fingerprint(state)) return
+      try {
+        if (m.id === state.active) {
+          $('chat').click()
+          return
+        }
+        if (m.installed) await api('activar', { name: m.id }, true)
+        else {
+          if (
+            !confirm(
+              '¿Descargar ' +
+                m.id +
+                ' (' +
+                size(m.size) +
+                ') desde ' +
+                m.repo +
+                '? Tu modelo activo seguirá funcionando.',
+            )
+          )
+            return
+          await api('descargar', { repo: m.repo, name: m.id }, true)
+        }
+        await refresh()
+        if (!m.installed) $('download').scrollIntoView({ block: 'center' })
+      } catch (e) {
+        warn(e.message)
+      }
+    }
+    async function refresh() {
+      try {
+        const s = await api('estado')
+        state = s
+        showTuner(s)
+        showContext(s)
+        $('analyze').disabled = analyzing || !!s.loading
+        if (s.loading) {
+          if (report || analysisKey || $('pickTitle').textContent !== 'Esperando al motor local…') {
+            report = null
+            analysisKey = ''
+            drawAdvice()
+          }
+        } else if (!analyzing && analysisKey !== fingerprint(s)) void analyze()
+        else if (report) $('pickAction').disabled = !report.choices[goal].pick?.installed && s.busy
+        const hw = s.hardware
+        if (hw) {
+          $('cpu').textContent = hw.cpu
+          $('threads').textContent = hw.threads + ' procesadores lógicos disponibles'
+          $('ram').textContent = gib(hw.total) + ' en total'
+          $('free').textContent = gib(hw.free) + ' libres ahora'
+          $('folderPath').textContent = hw.folder
+          $('speed').textContent = s.speed ? s.speed.toFixed(2) + ' tokens/s' : 'Sin medir'
+          $('speedNote').textContent = s.speed
+            ? 'Promedio desde la última carga.'
+            : 'Envía un mensaje en el chat.'
+        }
+        const { models, active, loading, job, busy } = s
+        if (message !== s.error) {
+          message = s.error
+          warn(message)
+        }
+        $('status').textContent = s.tuning
+          ? 'Ajustando CPU…'
+          : loading
+            ? 'Cargando modelo…'
+            : active
+              ? 'Modelo activo'
+              : 'Sin modelo activo'
+        $('status').className = active ? 'ready' : ''
+        $('title').textContent =
+          models.find((m) => m.id === (loading || active))?.name || 'Elige un modelo'
+        $('chat').setAttribute('aria-disabled', String(!active))
+        if (active) $('chat').href = '/'
+        else $('chat').removeAttribute('href')
+        const sig = JSON.stringify([models, active, loading, busy])
+        if (signature !== sig) {
+          signature = sig
+          $('models').replaceChildren(
+            ...models.map((m) => {
+              const b =
+                m.id === active
+                  ? el('span', 'En uso', 'green')
+                  : button(loading === m.id ? 'Cargando…' : 'Activar', async () => {
+                      warn('')
+                      await api('activar', { name: m.id }, true)
+                      await refresh()
+                    })
+              b.disabled = !!loading || !!m.issue
+              return row(m.name, m.issue || 'GGUF · ' + footprint(m.size), b, true)
+            }),
+          )
+          if (!models.length) $('models').append(el('div', 'Descarga tu primer modelo abajo.', 'item'))
+          for (const b of results.querySelectorAll('[data-file]')) updateButton(b)
+        }
+        $('download').hidden = !job
+        if (job) {
+          $('jobName').textContent = job.name
+          $('jobState').textContent =
+            job.status +
+            (job.size
+              ? ' · ' +
+                size(job.bytes) +
+                ' de ' +
+                size(job.size) +
+                ' · ' +
+                Math.floor((100 * job.bytes) / job.size) +
+                '%'
+              : '')
+          $('cancel').hidden = !busy
+          $('progress').hidden = !busy
+          $('progress').max = job.size || 1
+          $('progress').value = job.bytes
+        }
+      } catch {
+        message = 'offline'
+        warn('Sin conexión. Inicia el gestor con Boreal.cmd en Windows o bash Boreal.sh en Linux.')
+        $('chat').removeAttribute('href')
+        $('status').textContent = 'Desconectado'
+      }
+    }
+    function updateButton(b) {
+      const has = state.models?.some(
+        (m) => m.id === b.dataset.file || (m.id === 'loyal' && b.dataset.file === 'loyal-6gb.gguf'),
+      )
+      b.disabled = has || state.busy || !!state.tuning
+      b.textContent = has ? 'Instalado' : 'Descargar'
+    }
+    let ticket = 0
+    async function browse(term, direct = false) {
+      const turn = ++ticket
+      results.replaceChildren(el('div', 'Consultando Hugging Face…', 'item'))
+      try {
+        const list = await api(direct ? 'archivos' : 'buscar', direct ? { repo: term } : { q: term })
+        if (ticket !== turn) return
+        results.replaceChildren()
+        if (direct)
+          results.append(
+            row(
+              term,
+              'Elige una variante compatible con tu equipo.',
+              button('Volver', () => browse(document.querySelector('#localArea input').value)),
+            ),
+          )
+        if (!list.length)
+          results.append(el('div', 'Sin resultados compatibles. Prueba con otro repositorio.', 'item'))
+        for (const f of list) {
+          if (!direct)
+            results.append(
+              row(
+                f,
+                'Hugging Face',
+                button('Ver archivos', () => browse(f, true)),
+              ),
+            )
+          else {
+            const b = button('Descargar', async () => {
+              if (!confirm('¿Descargar ' + f.name + ' (' + size(f.size) + ') desde ' + term + '?'))
+                return
+              await api('descargar', { repo: term, name: f.name }, true)
+              await refresh()
+              $('download').scrollIntoView({ block: 'center' })
+            })
+            b.dataset.file = f.name
+            updateButton(b)
+            results.append(row(f.name, footprint(f.size), b))
+          }
+        }
+        results.scrollTop = 0
+      } catch (e) {
+        if (ticket === turn) results.replaceChildren(el('div', e.message, 'item'))
+      }
+    }
+    document.querySelector('#localArea form').onsubmit = (e) => {
+      e.preventDefault()
+      const input = document.querySelector('#localArea input')
+      input.value = input.value.trim().replace(/^https?:\/\/huggingface\.co\/([^/]+\/[^/?#]+).*$/i, '$1')
+      browse(input.value)
+    }
+    document.querySelectorAll('.hint button').forEach(
+      (b) =>
+        (b.onclick = () => {
+          document.querySelector('#localArea input').value = b.textContent
+          browse(b.textContent)
+        }),
+    )
+    $('cancel').onclick = () => api('cancelar', {}, true).catch((e) => warn(e.message))
+    async function poll() {
+      await refresh()
+      setTimeout(poll, state.loading || state.busy ? 750 : 1800)
+    }
+    poll()
+    // Remote sessions never use the local inference API or persistent storage.
+    function setupRemote() {
+      const providers = {
+        OpenRouter: {
+          url: 'https://openrouter.ai/api/v1',
+          keys: 'https://openrouter.ai/settings/keys',
+          publicCatalog: true,
+          prefix: 'sk-or-',
+        },
+        NVIDIA: {
+          url: '/gestor/nvidia',
+          keys: 'https://build.nvidia.com/settings/api-keys',
+          publicCatalog: true,
+          prefix: 'nvapi-',
+        },
+        Groq: {
+          url: 'https://api.groq.com/openai/v1',
+          keys: 'https://console.groq.com/keys',
+          prefix: 'gsk_',
+        },
+        'Google Gemini': {
+          url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+          keys: 'https://aistudio.google.com/apikey',
+          catalog: 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
+          prefix: 'AIza',
+        },
+        DeepSeek: { url: 'https://api.deepseek.com', keys: 'https://platform.deepseek.com/api_keys' },
+        Mistral: { url: 'https://api.mistral.ai/v1', keys: 'https://console.mistral.ai/api-keys' },
+        Cerebras: { url: 'https://api.cerebras.ai/v1', keys: 'https://cloud.cerebras.ai/' },
+        'Together AI': {
+          url: 'https://api.together.ai/v1',
+          keys: 'https://api.together.ai/settings/api-keys',
+        },
+      }
+      function textModels(name, response) {
+        const items = Array.isArray(response) ? response : (response.data ?? response.models)
+        if (!Array.isArray(items)) return []
+        const result = new Map()
+        for (const item of items) {
+          if (!item || item.active === false || item.capabilities?.completion_chat === false) continue
+          let m = item
+          if (name === 'Google Gemini') {
+            if (
+              !item.supportedGenerationMethods?.includes('generateContent') ||
+              !item.name?.startsWith('models/')
+            )
+              continue
+            m = { id: item.name.slice(7), name: item.displayName }
+          }
+          if (typeof m.id !== 'string' || !m.id) continue
+          if (name === 'Together AI' && m.type && m.type !== 'chat') continue
+          if (m.architecture?.output_modalities && !m.architecture.output_modalities.includes('text'))
+            continue
+          if (
+            name !== 'OpenRouter' &&
+            /whisper|tts|guard|orpheus|embed|moderation|rerank|imagen|image-generation|native-audio|live-|ocr|transcrib|speech|veo-|gemini.*-image/i.test(
+              m.id,
+            )
+          )
+            continue
+          result.set(m.id, m)
+        }
+        return [...result.values()]
+      }
+      const provider = $('provider'),
+        token = $('token'),
+        picker = $('remoteModel')
+      const search = $('filterModels'),
+        draft = $('draft'),
+        thread = $('thread')
+      let models = [],
+        history = [],
+        selected = '',
+        pending = null
+      let file = null,
+        reading = false,
+        revision = 0
+      const pickerFile = $('chooseFile')
+      const allowed = () =>
+        formats(
+          provider.value,
+          models.find((m) => m.id === selected),
+        )
+      let fileReader = null
+      function invalidPdf() {
+        return file?.kind === 'text' && file.pdfPages && (!file.text.trim() || file.text.length > 60000)
+      }
+      function reviewPdf() {
+        const edit = file?.kind === 'text' && file.pdfPages
+        $('pdfReview').hidden = !edit
+        $('pdfText').disabled = !!pending
+        if (!edit) return
+        const length = file.text.length
+        $('pdfCount').classList.toggle('invalid', !!invalidPdf())
+        $('pdfCount').textContent =
+          length.toLocaleString('es-CL') +
+          ' / 60 000 caracteres. ' +
+          (!length || !file.text.trim()
+            ? 'Escribe o conserva parte del texto.'
+            : length > 60000
+              ? 'Recorta el texto antes de enviar.'
+              : 'Solo se enviará el texto de este recuadro.')
+        if (invalidPdf()) $('pdfReview').open = true
+      }
+      $('pdfText').oninput = () => {
+        if (file?.kind === 'text' && file.pdfPages) {
+          file.text = $('pdfText').value
+          controls()
+        }
+      }
+      function dropFile() {
+        fileReader?.abort()
+        fileReader = null
+        $('pdfText').value = ''
+        $('pdfReview').open = false
+        $('pdfReview').hidden = true
+        revision++
+        file = null
+        reading = false
+        pickerFile.value = ''
+        $('thumb').removeAttribute('src')
+        $('attached').hidden = true
+        $('fileName').textContent = $('fileDetail').textContent = ''
+      }
+      function renderFile() {
+        const types = allowed()
+        pickerFile.accept = types.map((t) => '.' + t).join(',')
+        $('attach').disabled = !!pending || reading || !selected || !!file
+        $('removeFile').disabled = !!pending
+        $('fileHelp').textContent = !selected
+          ? 'Elige un modelo para ver los formatos disponibles.'
+          : reading
+            ? 'Preparando archivo…'
+            : file
+              ? 'Puedes quitar el adjunto antes de enviar.'
+              : types
+                  .filter((x) => x !== 'jpeg')
+                  .join(' · ')
+                  .toUpperCase() + ' · Un archivo por mensaje'
+      }
+      async function addFile(items) {
+        if (!items.length || !selected || pending || reading) return
+        if (items.length !== 1 || file) {
+          $('notice').textContent = 'Adjunta un archivo a la vez. Quita el anterior para sustituirlo.'
+          return
+        }
+        const version = ++revision
+        fileReader = new AbortController()
+        reading = true
+        controls()
+        $('notice').textContent = ''
+        try {
+          const result = await prepareFile(items[0], allowed(), provider.value, fileReader.signal)
+          if (version !== revision) return
+          file = result
+          $('fileName').textContent = file.name
+          $('fileDetail').textContent =
+            file.kind === 'image'
+              ? 'Se enviará una copia JPEG.'
+              : file.kind === 'pdf'
+                ? 'Se enviará el PDF completo.'
+                : file.text.length + ' caracteres · Solo se enviará el texto.'
+          if (file.pdfPages) {
+            const pages = file.pdfPages + (file.pdfPages === 1 ? ' página' : ' páginas')
+            if (file.kind === 'text') {
+              $('pdfText').value = file.text
+              $('fileDetail').textContent =
+                pages +
+                ' · Solo texto, sin imágenes.' +
+                (file.skipped ? ' Páginas sin texto omitidas: ' + file.skipped + '.' : '')
+              $('pdfReview').open = true
+            } else
+              $('fileDetail').textContent =
+                pages + ' · Se enviará el PDF completo a ' + provider.value + '.'
+          }
+          $('thumb').hidden = file.kind !== 'image'
+          if (file.kind === 'image') $('thumb').src = file.url
+          $('attached').hidden = false
+        } catch (e) {
+          if (version === revision)
+            $('notice').textContent =
+              e.constructor === Error ? e.message : 'No se pudo leer este archivo. Comprueba el formato.'
+        } finally {
+          if (version === revision) {
+            reading = false
+            controls()
+          }
+        }
+      }
+      $('attach').onclick = () => pickerFile.click()
+      pickerFile.onchange = () => {
+        const list = Array.from(pickerFile.files)
+        pickerFile.value = ''
+        addFile(list)
+      }
+      $('removeFile').onclick = () => {
+        dropFile()
+        $('notice').textContent = ''
+        controls()
+      }
+      const form = $('remoteForm')
+      form.ondragover = (e) => {
+        e.preventDefault()
+        if (selected && !pending) form.classList.add('dragging')
+      }
+      form.ondragleave = () => form.classList.remove('dragging')
+      form.ondrop = (e) => {
+        e.preventDefault()
+        form.classList.remove('dragging')
+        addFile(e.dataTransfer.files)
+      }
+      draft.onpaste = (e) => {
+        if (e.clipboardData.files.length) {
+          e.preventDefault()
+          addFile(e.clipboardData.files)
+        }
+      }
+      function mode(remote) {
+        $('cloud').hidden = !remote
+        $('localArea').hidden = remote
+        $('localTab').setAttribute('aria-pressed', String(!remote))
+        $('cloudTab').setAttribute('aria-pressed', String(remote))
+      }
+      $('localTab').onclick = () => mode(false)
+      $('cloudTab').onclick = () => mode(true)
+      function controls() {
+        renderFile()
+        reviewPdf()
+        for (const field of [provider, token, $('catalog'), $('newChat'), draft])
+          field.disabled = !!pending
+        freeOnly.disabled = !!pending || !models.length
+        search.disabled = !!pending || !models.length
+        picker.disabled = !!pending || !models.length
+        $('send').disabled =
+          reading ||
+          !!invalidPdf() ||
+          !!pending ||
+          !selected ||
+          !token.value.trim() ||
+          !draft.value.trim()
+        $('cancelRemote').hidden = !pending
+        $('send').hidden = !!pending
+        $('remoteName').textContent = provider.value + ' · ' + (selected || 'Chat en línea')
+        $('privacy').textContent =
+          'Al enviar, ' +
+          provider.value +
+          (file
+            ? ' recibirá el adjunto, tu pregunta y el historial. El archivo se envía una sola vez. Puede haber cargos.'
+            : ' recibirá el mensaje y el historial. Puede haber cargos.')
+      }
+      function empty() {
+        dropFile()
+        history = []
+        draft.value = ''
+        $('notice').textContent = ''
+        const intro = el('p', '', 'empty')
+        intro.append(
+          el('strong', selected ? 'Inicia una conversación' : 'Conecta un modelo remoto'),
+          selected
+            ? 'El historial es temporal y se borra al recargar.'
+            : 'Consulta el catálogo, elige un modelo y usa tu clave para conversar. Tus archivos y chats locales quedan en tu equipo.',
+        )
+        thread.replaceChildren(intro)
+        controls()
+      }
+      function clearSession() {
+        pending?.abort()
+        pending = null
+        token.value = search.value = selected = ''
+        models = []
+        freeOnly.checked = false
+        freeLabel.hidden = provider.value !== 'OpenRouter'
+        picker.replaceChildren(new Option('Consulta el catálogo', ''))
+        $('getKey').href = providers[provider.value].keys
+        $('price').textContent = ''
+        $('catalogInfo').textContent =
+          provider.value === 'NVIDIA'
+            ? 'Consulta Nemotron sin clave. Para conversar, el servidor local reenvía tu clave y el chat a NVIDIA.'
+            : provider.value === 'OpenRouter'
+              ? 'Puedes ver el catálogo sin clave.'
+              : provider.value + ' requiere una clave para consultar modelos.'
+        empty()
+      }
+      function discard() {
+        return (
+          !(history.length || draft.value.trim() || file || reading) ||
+          confirm('Se borrará esta conversación en línea. ¿Continuar?')
+        )
+      }
+      for (const name of Object.keys(providers)) provider.add(new Option(name, name))
+      let previous = provider.value
+      provider.onchange = () => {
+        if (!discard()) {
+          provider.value = previous
+          return
+        }
+        previous = provider.value
+        clearSession()
+      }
+      $('forget').onclick = clearSession
+      window.addEventListener('pagehide', clearSession)
+      $('newChat').onclick = () => {
+        if (discard()) empty()
+      }
+      draft.oninput = token.oninput = controls
+      $('cancelRemote').onclick = () => pending?.abort()
+      function list() {
+        const term = search.value.trim().toLowerCase()
+        const matches = models.filter((m) => {
+          const free = [m.pricing?.prompt, m.pricing?.completion].every(
+            (v) => v != null && v !== '' && Number(v) === 0,
+          )
+          return (!$('freeOnly').checked || free) && (m.name + ' ' + m.id).toLowerCase().includes(term)
+        })
+        picker.replaceChildren(new Option(matches.length ? 'Elige un modelo' : 'Sin resultados', ''))
+        if (selected && !matches.some((m) => m.id === selected))
+          picker.add(new Option('Actual · ' + selected, selected))
+        for (const m of matches)
+          picker.add(
+            new Option(
+              (m.name || m.id) + (formats(provider.value, m).includes('jpg') ? ' · Visión' : ''),
+              m.id,
+            ),
+          )
+        picker.value = selected
+        $('catalogInfo').textContent = matches.length + ' de ' + models.length + ' modelos.'
+      }
+      search.oninput = list
+      freeOnly.onchange = () => {
+        if (freeOnly.checked && selected) {
+          if (!discard()) {
+            freeOnly.checked = false
+            return
+          }
+          selected = ''
+          price.textContent = ''
+          empty()
+        }
+        list()
+      }
+      picker.onchange = () => {
+        if (!discard()) {
+          picker.value = selected
+          return
+        }
+        selected = picker.value
+        const price = models.find((m) => m.id === selected)?.pricing
+        $('price').textContent = !selected
+          ? ''
+          : price &&
+              [price.prompt, price.completion].every((x) => Number.isFinite(Number(x)) && Number(x) >= 0)
+            ? 'USD por millón de tokens · Entrada ' +
+              (+price.prompt * 1e6).toLocaleString('es-CL', { maximumFractionDigits: 5 }) +
+              ' · Salida ' +
+              (+price.completion * 1e6).toLocaleString('es-CL', { maximumFractionDigits: 5 }) +
+              '. Comprueba otros cargos con el proveedor.'
+            : 'Consulta las tarifas de tu cuenta antes de enviar.'
+        empty()
+      }
+      function bubble(role, text) {
+        const box = el('article', '', role === 'user' ? 'mine' : '')
+        box.append(el('b', role === 'user' ? 'Tú' : selected), document.createTextNode(text))
+        thread.append(box)
+        thread.scrollTop = thread.scrollHeight
+      }
+      async function request(chat) {
+        if (pending || reading) return
+        const name = provider.value,
+          key = token.value.trim(),
+          message = draft.value.trim()
+        const config = providers[name]
+        const auth = chat || !config.publicCatalog
+        if (auth && !key) {
+          $('notice').textContent = 'Introduce una clave de ' + name + '.'
+          token.focus()
+          return
+        }
+        if (chat && (!message || !selected || invalidPdf())) return
+        const owner = Object.keys(providers).find(
+          (id) => providers[id].prefix && key.startsWith(providers[id].prefix),
+        )
+        if (auth && owner && owner !== name) {
+          $('notice').textContent =
+            'La clave parece pertenecer al otro proveedor. Revísala antes de continuar.'
+          return
+        }
+        if (chat && file && !allowed().includes(file.name.split('.').pop().toLowerCase())) {
+          $('notice').textContent = 'Este modelo ya no admite el archivo. Quítalo para continuar.'
+          return
+        }
+        const task = (pending = new AbortController())
+        const timer = setTimeout(() => task.abort(), chat ? 120000 : 25000)
+        controls()
+        $('notice').textContent = chat
+          ? 'Esperando respuesta de ' + name + '…'
+          : 'Consultando ' + name + '…'
+        const headers = name === 'NVIDIA' ? { 'X-Estudio': '1' } : {}
+        if (!chat && config.catalog) headers['x-goog-api-key'] = key
+        else if (auth) headers.Authorization = 'Bearer ' + key
+        const options = {
+          headers,
+          signal: task.signal,
+          credentials: 'omit',
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer',
+          redirect: 'error',
+        }
+        const caption = file ? message + '\n[Adjunto enviado una vez: ' + file.name + ']' : message
+        const next = [...history, { role: 'user', content: message }]
+        try {
+          let requestUrl = config.catalog || config.url + '/models'
+          let native = false
+          if (chat) {
+            const submission = chatRequest(name, config, selected, history, message, file, headers)
+            requestUrl = submission.url
+            native = submission.native
+            options.method = 'POST'
+            headers['Content-Type'] = 'application/json'
+            options.body = JSON.stringify(submission.body)
+          }
+          const response = await fetch(requestUrl, options)
+          if (task !== pending) return
+          if (!response.ok) {
+            const errors = {
+              400: file
+                ? 'El proveedor rechazó el archivo. Revisa el formato o elige otro modelo.'
+                : 'El modelo rechazó la petición. Prueba un chat nuevo.',
+              401: 'Clave incorrecta o caducada.',
+              402: 'Revisa el saldo de tu cuenta.',
+              403: 'Tu cuenta no tiene acceso.',
+              413: file
+                ? 'El adjunto supera el límite del proveedor. Reduce su tamaño.'
+                : 'La conversación es demasiado larga. Inicia un chat nuevo.',
+              504: 'El proveedor tardó demasiado en responder.',
+              429: 'Límite de uso alcanzado. Intenta más tarde.',
+            }
+            $('notice').textContent =
+              errors[response.status] || 'Error del proveedor (' + response.status + ').'
+            return
+          }
+          const data = await response.json()
+          if (task !== pending) return
+          $('notice').textContent = ''
+          if (!chat) {
+            const entries = textModels(name, data)
+            if (!entries.length) {
+              $('notice').textContent = 'Sin modelos de texto disponibles.'
+              return
+            }
+            models = entries.sort((a, b) => a.id.localeCompare(b.id))
+            if (selected && !models.some((m) => m.id === selected)) {
+              selected = ''
+              empty()
+              $('price').textContent = ''
+            }
+            list()
+          } else {
+            const content = native
+              ? data.candidates?.[0]?.content?.parts
+                  ?.filter((p) => !p.thought)
+                  .map((p) => p.text)
+                  .join('\n')
+              : data.choices?.[0]?.message?.content
+            const answer = Array.isArray(content)
+              ? content
+                  .filter((x) => x.type === 'text')
+                  .map((x) => x.text)
+                  .join('\n')
+              : content
+            if (typeof answer !== 'string' || !answer.trim()) {
+              $('notice').textContent = 'El proveedor no devolvió texto.'
+              return
+            }
+            if (!history.length) thread.replaceChildren()
+            history = [...next, { role: 'assistant', content: answer }]
+            bubble('user', caption)
+            dropFile()
+            bubble('assistant', answer)
+            draft.value = ''
+          }
+        } catch {
+          if (task === pending)
+            $('notice').textContent = task.signal.aborted
+              ? 'Solicitud detenida o tiempo agotado.'
+              : 'Error de conexión con ' + name + '. Revisa Internet o prueba otro proveedor.'
+        } finally {
+          clearTimeout(timer)
+          if (task === pending) {
+            pending = null
+            controls()
+          }
+        }
+      }
+      $('catalog').onclick = () => request(false)
+      $('remoteForm').onsubmit = (e) => {
+        e.preventDefault()
+        request(true)
+      }
+      clearSession()
+    }
+    setupRemote()
+  </script>
+</html>
