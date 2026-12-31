@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
+import { auxiliaryIssue } from './gguf.mjs'
 
 export const dir = path.join(import.meta.dirname, '..', 'modelos')
 fs.mkdirSync(dir, { recursive: true })
@@ -34,14 +35,15 @@ export function scan(folder = dir) {
       else if (snap.issue !== undefined) issue = snap.issue
       else {
         fd = fs.openSync(file, 'r')
-        const buf = Buffer.alloc(24)
+        const buf = Buffer.alloc(65536)
+        const read = fs.readSync(fd, buf, 0, buf.length, 0)
         const valid =
-          fs.readSync(fd, buf, 0, 24, 0) === 24 &&
+          read >= 24 &&
           buf.toString('ascii', 0, 4) === 'GGUF' &&
           [2, 3].includes(buf.readUInt32LE(4)) &&
           buf.readBigUInt64LE(8) > 0n &&
           buf.readBigUInt64LE(16) > 0n
-        issue = snap.issue = valid ? '' : 'Cabecera GGUF inválida o incompleta'
+        issue = snap.issue = valid ? auxiliaryIssue(id, buf.subarray(0, read)) : 'Cabecera GGUF inválida o incompleta'
       }
       items.push({ id, name: id.slice(0, -5), file, size, issue })
     } catch {

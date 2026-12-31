@@ -19,7 +19,7 @@ Para ejecutar la aplicación completa, sigue el [primer inicio](README.md#primer
 
 ## Antes de abrir una solicitud de cambios
 
-1. Trabaja en una rama y añade una prueba en `tests/boreal.test.mjs` para cada corrección reproducible.
+1. Trabaja en una rama y añade una prueba en `tests/boreal.test.mjs` o `tests/descargas.test.mjs` para cada corrección reproducible.
 2. Ejecuta `npm test` y `git diff --check`. Actualiza la [guía](docs/GUIA.md) si cambia el comportamiento visible.
 3. Revisa `git diff --cached --stat`. Excluye claves, conversaciones, modelos, ejecutables y datos personales de las capturas.
 4. Describe el problema, los pasos para reproducirlo y los sistemas donde verificaste el cambio.

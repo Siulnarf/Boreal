@@ -65,7 +65,15 @@ export async function nvidia(req, res, json) {
       }
       const { model, messages } = payload ?? {}
       if (!supported(model) || !Array.isArray(messages) || !messages.length) return fail(400)
-      const safeMessages = messages.map((m) => cleanMessage(m, model))
+      const { temperature } = payload
+      if (temperature !== undefined && (!Number.isFinite(temperature) || temperature < 0 || temperature > 2))
+        return fail(400)
+      const safeMessages = messages.map((m, index) => {
+        if (!index && m?.role === 'system' && messages.length > 1 &&
+            typeof m.content === 'string' && m.content.length <= 2000)
+          return { role: 'system', content: m.content }
+        return cleanMessage(m, model)
+      })
       if (safeMessages.some((m) => !m)) return fail(400)
       options.method = 'POST'
       options.headers.Authorization = auth
@@ -73,6 +81,7 @@ export async function nvidia(req, res, json) {
       options.body = JSON.stringify({
         model,
         messages: safeMessages,
+        temperature,
         stream: false,
       })
     }

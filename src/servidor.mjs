@@ -1,4 +1,6 @@
-import { exe, engine, win, engineEnv, openDesktop } from './plataforma.mjs'
+import { auxiliaryName } from './gguf.mjs'
+import * as gpu from './motores.mjs'
+import { exe, engine, win, engineEnv, openDesktop, id as platformId } from './plataforma.mjs'
 import { advisor } from './llmfit.mjs'
 import { compare, readMatch } from './arena.mjs'
 import { localMetadata, remoteMetadata, plan, variants } from './ajuste.mjs'
@@ -10,8 +12,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { spawn } from 'node:child_process'
-import { randomUUID, createHash } from 'node:crypto'
-import { pipeline } from 'node:stream/promises'
+import { randomUUID } from 'node:crypto'
+import { createDownloads } from './descargas.mjs'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { dir, scan, hardware } from './biblioteca.mjs'
@@ -27,6 +29,27 @@ const host = '127.0.0.1',
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw Error('BOREAL_PORT debe estar entre 1 y 65535.')
 
+const motorFile = path.join(data, 'motor-' + platformId + '.json')
+const external = !!process.env.BOREAL_SERVER
+let preferred = external ? gpu.preference('cpu') : gpu.readPreference(motorFile)
+let effective = null, installing = false, installNote = ''
+const detected = {cuda: [], vulkan: []}
+async function detect(kind) {
+  detected[kind] = []
+  return detected[kind] = await gpu.probe(kind)
+}
+async function installMotor(kind) {
+  installing = true
+  try {
+    await gpu.install(kind, text => { installNote = text })
+    const found = await detect(kind)
+    installNote = found.length ? 'Motor disponible. Selecciónalo y pulsa Aplicar motor.'
+      : 'No se detectó una GPU compatible. Comprueba el controlador.'
+  } catch (e) {
+    installNote = e.message.includes('SHA-256') ? e.message :
+      'No se pudo preparar el motor. Revisa la conexión, el espacio libre y los controladores.'
+  } finally { installing = false }
+}
 const last = path.join(data, 'activo.txt')
 const ctxFile = path.join(data, 'contexto.txt')
 const contextLocked = process.env.BOREAL_CTX !== undefined && process.env.BOREAL_CTX.trim() !== ''
@@ -70,8 +93,6 @@ let active = '',
   worker,
   internal,
   key,
-  job = null,
-  abort,
   requests = 0
 const assert = (ok, msg) => {
   if (!ok) throw Error(msg)
@@ -81,8 +102,25 @@ const json = (res, data, status = 200) => {
   res.end(JSON.stringify(data))
 }
 async function start(m, trial) {
-  assert(fs.existsSync(exe), 'Falta el motor ' + exe + '. Consulta README.md.')
-  const saved = readProfile(profileFile(data, m, exe))
+  const onlyCPU = trial !== undefined || m.id === 'loyal' || external
+  const config = onlyCPU ? gpu.preference('cpu') : preferred
+  effective = null
+  let offload = null
+  effective = await gpu.runPreferred(config, detect, async (kind, device, args) => {
+    const file = device ? gpu.executableFor(kind) : exe
+    try {
+      offload = await launch(m, trial, file, args, !!device)
+    } catch (e) {
+      await stopEngine()
+      throw e
+    }
+  })
+  effective.offload = offload
+  if (m.id === 'loyal' && preferred.mode !== 'cpu') effective.warning = 'Loyal usa su motor específico.'
+}
+async function launch(m, trial, file, acceleration, accelerated) {
+  assert(fs.existsSync(file), 'Falta el motor ' + file + '. Consulta README.md.')
+  const saved = accelerated ? null : readProfile(profileFile(data, m, exe))
   const threads = trial ?? saved?.threads
   const probe = http.createServer()
   await new Promise((resolve, reject) => probe.once('error', reject).listen(0, host, resolve))
@@ -99,8 +137,7 @@ async function start(m, trial) {
     String(contextSize),
     '--parallel',
     '1',
-    '--gpu-layers',
-    '0',
+    ...acceleration,
     '--jinja',
     '--host',
     host,
@@ -125,13 +162,18 @@ async function start(m, trial) {
       '--presence-penalty',
       '1.5',
     )
-  const child = (worker = spawn(exe, args, {
-    env: engineEnv(path.dirname(exe)),
+  const child = (worker = spawn(file, args, {
+    env: accelerated ? gpu.gpuEnv(path.dirname(file)) : engineEnv(path.dirname(file)),
     windowsHide: true,
     stdio: ['ignore', 'ignore', 'pipe'],
   }))
-  let failed = false
+  let failed = false, offload = null, tail = ''
   child.stderr.on('data', (b) => {
+    if (accelerated) {
+      tail = (tail + b.toString()).slice(-32768)
+      const match = tail.match(/offloaded (\d+)\/(\d+) layers to GPU/i)
+      if (match) offload = { count:Number(match[1]), total:Number(match[2]) }
+    }
     if (/error|failed/i.test(b.toString())) console.error(b.toString().replaceAll(key, '***'))
   })
   child.on('error', () => (failed = true))
@@ -152,6 +194,7 @@ async function start(m, trial) {
         signal: AbortSignal.timeout(1500),
       })
       if ((await r.json()).status === 'ok' && !failed) {
+        if (offload?.count === 0) break
         if (trial === undefined) {
           active = m.id
           profile = saved
@@ -161,7 +204,7 @@ async function start(m, trial) {
             error = 'No se pudo guardar el último modelo.'
           }
         }
-        return
+        return offload
       }
     } catch {}
   }
@@ -170,14 +213,32 @@ async function start(m, trial) {
     'No se pudo cargar ' + m.name + '. Revisa la memoria disponible y la compatibilidad del GGUF.',
   )
 }
-async function change(id) {
+async function setMotor(next) {
+  assert(!external, 'El motor está fijado por BOREAL_SERVER.')
+  assert(!tuning && !loading && !requests && !installing, 'Espera a que termine la operación actual.')
+  assert(!gpu.kinds.includes(next.mode) || gpu.installed(next.mode), 'Instala el motor elegido.')
+  const current = active
+  const previous = preferred
+  preferred = next
+  try {
+    if (current) await change(current, true)
+    assert(!current || active === current, 'No se pudo recuperar el modelo.')
+    fs.writeFileSync(motorFile + '.tmp', JSON.stringify(next))
+    fs.renameSync(motorFile + '.tmp', motorFile)
+  } catch (e) {
+    preferred = previous
+    if (current) await change(current, true)
+    throw e
+  }
+}
+async function change(id, reload = false) {
   const all = library(),
     m = all.find((x) => x.id === id),
     prev = all.find((x) => x.id === active)
   assert(m, 'Modelo inexistente')
   assert(!m.issue, m.issue)
   assert(!tuning && !loading && !requests, 'Espera a que termine la respuesta o la carga actual.')
-  if (active === id) return
+  if (active === id && !reload) return
   loading = id
   profile = null
   speed = null
@@ -188,7 +249,7 @@ async function change(id) {
     await start(m)
   } catch (e) {
     error = e.message
-    if (prev) {
+    if (prev && !reload) {
       loading = prev.id
       try {
         await start(prev)
@@ -317,61 +378,14 @@ async function files(repo) {
     .filter(
       (f) =>
         /^[\w.+-]+\.gguf$/i.test(f.rfilename) &&
+        !auxiliaryName(f.rfilename) &&
         !/(mmproj|-\d{5}-of-\d{5})/i.test(f.rfilename) &&
         /^[a-f0-9]{64}$/.test(f.lfs?.sha256),
     )
     .map((f) => ({ name: f.rfilename, size: f.size, hash: f.lfs.sha256, rev: data.sha }))
     .sort((a, b) => a.size - b.size)
 }
-async function download(repo, name) {
-  assert(!abort, 'Ya hay una descarga en curso.')
-  const control = (abort = new AbortController())
-  job = { name, bytes: 0, size: 0, status: 'Consultando' }
-  const tmp = path.join(dir, randomUUID() + '.part')
-  try {
-    const f = (await files(repo)).find((x) => x.name === name)
-    assert(f && /^[a-f0-9]{40}$/.test(f.rev), 'Archivo no disponible')
-    const target = path.join(dir, name)
-    assert(!fs.existsSync(target), 'Ya existe ese archivo.')
-    const disk = fs.statfsSync(dir)
-    assert(disk.bavail * disk.bsize > f.size + 500e6, 'Espacio insuficiente en disco.')
-    job.size = f.size
-    job.status = 'Descargando'
-    const r = await fetch(hf + '/' + repo + '/resolve/' + f.rev + '/' + encodeURIComponent(name), {
-      signal: control.signal,
-    })
-    assert(r.ok, 'Descarga rechazada por Hugging Face (' + r.status + ').')
-    const hash = createHash('sha256')
-    let header = Buffer.alloc(0)
-    await pipeline(
-      r.body,
-      async function* (stream) {
-        for await (const b of stream) {
-          job.bytes += b.length
-          assert(job.bytes <= f.size, 'Tamaño incorrecto')
-          if (header.length < 4)
-            header = Buffer.concat([header, Buffer.from(b).subarray(0, 4 - header.length)])
-          hash.update(b)
-          yield b
-        }
-      },
-      fs.createWriteStream(tmp, { flags: 'wx' }),
-      { signal: control.signal },
-    )
-    assert(
-      header.toString() === 'GGUF' && job.bytes === f.size && hash.digest('hex') === f.hash,
-      'Archivo incorrecto. Reintenta la descarga.',
-    )
-    if (fs.existsSync(target)) throw Error('Ya existe ese archivo.')
-    fs.linkSync(tmp, target)
-    job.status = 'Instalado'
-  } catch (e) {
-    job.status = control.signal.aborted ? 'Cancelado' : 'Error: ' + e.message
-  } finally {
-    abort = null
-    fs.rmSync(tmp, { force: true })
-  }
-}
+const downloads = createDownloads(dir)
 let analysis = null
 let comparing = false
 async function capacity() {
@@ -389,7 +403,7 @@ async function arena(req, res) {
   const match = await readMatch(req)
   const all = library()
   assert([match.a, match.b].every(id => all.some(m => m.id === id && !m.issue)), 'Revisa los archivos elegidos.')
-  assert(active && !comparing && !loading && !requests && !tuning && !abort,
+  assert(active && !comparing && !loading && !requests && !tuning && !downloads.busy,
     'Activa un modelo y espera a que termine la operación actual.')
   const cancel = new AbortController()
   res.once('close', () => cancel.abort())
@@ -411,6 +425,7 @@ async function arena(req, res) {
     return json(res, await compare(match, active, load, ask, cancel.signal))
   } finally { comparing = false }
 }
+let historyStore
 const app = http.createServer(async (req, res) => {
   try {
     const { method, headers } = req
@@ -431,7 +446,7 @@ const app = http.createServer(async (req, res) => {
       })
       return source.pipe(res)
     }
-    if (p === '/gestor/adjuntos.mjs' || p === '/gestor/hibrido.mjs') {
+    if (p === '/gestor/adjuntos.mjs' || p === '/gestor/hibrido.mjs' || p === '/gestor/chat.mjs') {
       res.writeHead(200, {
         'Content-Type': 'text/javascript; charset=utf-8',
         'Cache-Control': 'no-store',
@@ -452,20 +467,27 @@ const app = http.createServer(async (req, res) => {
         return json(res, {
           app: 'Boreal', comparing,
           profile,
+          motor: { preferred, effective: active ? effective : null, external, installing, installNote,
+            packages: gpu.available(), detected },
           tuning,
           active,
           loading,
           error,
-          job,
+          downloads: downloads.list(),
           hardware: hardware(),
           speed,
           contextSize,
           contextSizes: CONTEXT_SIZES,
           contextLocked,
-          busy: !!abort,
+          busy: downloads.busy,
           models: library().map(({ file, ...m }) => m),
         })
       assert(headers['x-estudio'] === '1', 'Solicitud inválida')
+      if (action === 'historial') {
+        const { openHistory, historyRequest } = await import('./historial.mjs')
+        historyStore ??= openHistory(path.join(data, 'chats.sqlite'))
+        return json(res, await historyRequest(historyStore, req, q))
+      }
       if (req.url === '/gestor/nvidia/models' || req.url === '/gestor/nvidia/chat/completions')
         return await nvidia(req, res, json)
       if (action === 'recomendar') {
@@ -522,12 +544,23 @@ const app = http.createServer(async (req, res) => {
       }
       assert(method === 'POST', 'Usa POST')
       assert(!comparing, 'Espera a que termine la comparación local.')
+      if (action === 'motor-instalar') {
+        const kind = q.get('kind')
+        assert(!external && !installing && !loading && !tuning && gpu.kinds.includes(kind), 'Motor no disponible.')
+        void installMotor(kind)
+        return json(res, { ok:true })
+      }
+      if (action === 'motor') {
+        await setMotor(gpu.preference(q.get('mode'), q.get('layers') || 'auto', q.get('device') || ''))
+        return json(res, { ok:true })
+      }
       if (action === 'arena') return await arena(req, res)
       if (action === 'advisor') return json(res, await advisor(q.get('goal'), contextSize))
       if (action === 'optimizar' || action === 'restablecer') {
+        assert(effective?.kind === 'cpu' && preferred.mode === 'cpu', 'Selecciona el modo CPU antes de optimizar.')
         const m = library().find((x) => x.id === active)
         assert(
-          m && !m.issue && !requests && !loading && !tuning && !abort,
+          m && !m.issue && !requests && !loading && !tuning && !downloads.busy,
           'Espera a que termine la operación actual.',
         )
         controller = new AbortController()
@@ -538,9 +571,13 @@ const app = http.createServer(async (req, res) => {
       } else if (action === 'activar') await change(name)
       else if (action === 'contexto') await setContext(q.get('size'))
       else if (action === 'descargar') {
-        assert(!tuning && !abort, 'Descarga en curso')
-        void download(repo, name).catch(console.error)
-      } else if (action === 'cancelar') abort?.abort()
+        const f = (await files(repo)).find(item => item.name === name)
+        assert(!tuning && !comparing, 'Espera a que termine la operación actual.')
+        downloads.add(repo, f)
+      } else if (['cancelar', 'pausar', 'reanudar', 'reiniciar'].includes(action)) {
+        assert(!tuning, 'Espera a que termine la optimización.')
+        downloads.action(q.get('id'), action)
+      }
       else throw Error('Operación desconocida')
       return json(res, { ok: true })
     }
@@ -600,7 +637,7 @@ app.on('error', async (e) => {
   process.exitCode = 1
 })
 app.listen(port, host, () => {
-  console.log('BOREAL · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
+  console.log('BOREAL 0.8.5 Final · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
   const models = library().filter((m) => !m.issue),
     saved = fs.existsSync(last) && fs.readFileSync(last, 'utf8')
   const id = models.find((x) => x.id === saved)?.id || models[0]?.id

@@ -146,7 +146,7 @@ async function install(tmp) {
   }
   if (!fs.existsSync(ready)) {
     run(exe, ['--version'], engineEnv(path.dirname(exe)))
-    if (!scan().length && !process.argv.includes('--sin-modelo')) {
+    if (!scan().some(m => !m.issue || m.issue.startsWith('Comprobando')) && !fs.existsSync(path.join(dir, example)) && !process.argv.includes('--sin-modelo')) {
       console.log('Descargando SmolLM2 de demostración (105 MB)…')
       const file = path.join(tmp, 'demo.gguf')
       await download(model, file, '2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d')

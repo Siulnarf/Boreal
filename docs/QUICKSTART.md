@@ -14,7 +14,11 @@ Find a language model that fits your PC before you download it. Boreal combines 
 
 - **Boreal Advisor** downloads llmfit on first use. Pick a task and click **Explorar con llmfit** to compare up to five candidates.
 - **Buscar GGUF** searches Hugging Face. Check the model license, file size and quantization before downloading. You can also copy compatible GGUF files into `modelos/`.
-- **Optimizar** measures local CPU performance. The bundled engine uses CPU inference. GPU estimates describe potential performance with a suitable backend. Linux ARM64 hardware testing is pending.
+- **Optimizar** measures local CPU performance. CPU is the default. Under **Motor local · CPU y GPU**, install CUDA or Vulkan, choose the mode and click **Aplicar motor**. Leave the layer count blank for automatic fitting. **Automático** tries installed CUDA, Vulkan and then CPU. Compatible drivers are required. The first run can take several minutes. Linux ARM64 hardware testing is pending.
+
+## Resume a download
+
+Under **Mis modelos**, use **Pausar** to pause a dashboard download and **Reanudar** to continue. Pending transfers stay paused after restarting Boreal. Keep the hidden `modelos/.descargas/` folder with your library. **Descartar** deletes a partial transfer after confirmation. If the server ignores byte ranges or the final SHA-256 check fails, **Desde cero** restarts from scratch after confirmation. Legacy partials and installer downloads are excluded.
 
 ## Compare two local models
 

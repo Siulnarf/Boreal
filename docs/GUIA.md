@@ -4,7 +4,7 @@
 
 **Descarga modelos GGUF, conversa con ellos y compara su rendimiento en tu PC.** Boreal administra un motor de [llama.cpp](https://github.com/ggml-org/llama.cpp) desde el navegador. La pestaña **En línea** ofrece un chat opcional con proveedores externos. El chat local y la API conservan la misma dirección aunque cambies de modelo.
 
-**Windows 10/11 x64 · Linux x64 y ARM64 · CPU · Versión 0.8.0**
+**Windows 10/11 x64 · Linux x64 y ARM64 · CPU, CUDA y Vulkan · Versión 0.8.5 Final**
 
 [Windows](#instalación-en-windows) · [Linux](#instalación-en-linux) · [Primer chat](#primer-chat) · [Recomendaciones](#qué-modelo-elegir) · [Modelos](#añadir-y-cambiar-modelos) · [En línea](#modelos-en-línea) · [Adjuntos](#adjuntar-documentos-y-fotos) · [Rendimiento](#optimizar-la-cpu) · [API](#api-local) · [Ayuda](#solución-de-problemas)
 
@@ -68,9 +68,23 @@ BOREAL_PORT=18185 BOREAL_CTX=4096 bash Boreal.sh
 ## Primer chat
 
 1. Espera a ver **Modelo activo** y **SmolLM2** en el panel.
-2. Pulsa **Abrir chat**. Se abrirá otra pestaña con la interfaz de llama.cpp, que puede aparecer en inglés.
-3. Escribe «Hola, dime tres formas de organizar mi día» y pulsa Enter.
-4. Vuelve al panel para consultar el uso de RAM y la velocidad de generación.
+2. Abre **Chat local configurable** en el panel. En **Ajustes de respuesta** puedes editar el mensaje de sistema y la temperatura (de 0 a 2).
+3. Escribe «¿Qué es SSH?» y pulsa **Enviar**. El perfil inicial pide respuestas breves y claras en español, con temperatura 0,3, penalización por repetición 1,1 y hasta 300 tokens por respuesta.
+4. La respuesta aparece mientras se genera. Al terminar verás el tiempo hasta el primer texto, la duración y, cuando el motor lo indique, los tokens por segundo. Puedes copiar bloques de código y leer listas, encabezados y negritas en Markdown básico.
+5. **Regenerar** repite la última pregunta. Si detienes esa generación, se conserva la respuesta anterior. **Editar última pregunta** mueve el último mensaje al borrador y retira esa respuesta del historial actual.
+6. Pulsa **Nuevo chat** al cambiar de tema. Se limpia la conversación y se conservan los ajustes de la pestaña. Recargar o cambiar de modelo limpia la sesión temporal.
+
+### Historial local y exportación
+
+El chat comienza en modo temporal. Para conservar una conversación abre **Historial local y exportación → Guardar copia**. Cada copia guarda la pregunta y la respuesta de cada turno completo, el modelo y la fecha. Los cambios posteriores requieren otra copia. El mensaje de sistema y la temperatura no se guardan.
+
+Con el mismo modelo activo, pulsa **Ver historial**, selecciona una copia y elige **Abrir** o **Eliminar**. Eliminar la copia no borra el chat que ya está abierto. **Exportar JSON** crea un archivo independiente que puedes conservar sin usar la base de datos.
+
+Boreal guarda las copias sin cifrar en `datos/chats.sqlite`. Cualquier persona con acceso al gestor o a ese archivo puede leerlas. Para migrarlas, cierra Boreal antes de copiar la base de datos.
+
+El botón **Chat de llama.cpp** abre la interfaz original en otra pestaña. Sus ajustes y los de otros clientes de la API son independientes. En **En línea → Ajustes de respuesta** puedes indicar un mensaje de sistema y una temperatura para el proveedor. Ambos son opcionales y se envían con la consulta. Déjalos vacíos si el modelo rechaza esos parámetros. Al cambiar de proveedor se restablecen.
+
+Una temperatura baja reduce la variación entre respuestas. Verifica los datos importantes incluso cuando la respuesta suene convincente.
 
 SmolLM2 es un modelo muy pequeño para comprobar la instalación. Para mejorar la calidad en español, prueba un modelo instructivo multilingüe como Qwen2.5 1.5B Instruct en Q4_K_M, si tu equipo tiene memoria suficiente.
 
@@ -97,7 +111,7 @@ Los límites de tamaño por CPU son orientativos. Con menos de 4 hilos se propon
 1. Abre el panel local y elige uso general, conversación, programación o razonamiento en **Boreal Advisor**.
 2. Pulsa **Explorar con llmfit**. La primera vez Boreal descarga [llmfit v1.1.28](https://github.com/AlexsJones/llmfit/releases/tag/v1.1.28) desde GitHub con curl, verifica el SHA-256 del paquete y lo extrae con tar dentro de `runtime/`. El paquete conserva su licencia MIT. La consulta es opcional y el recomendador de CPU sigue disponible si falla.
 3. Compara hasta cinco candidatos GGUF. El modo de ejecución, la compatibilidad, la cuantización, el espacio y los tokens por segundo son proyecciones de llmfit. El contexto efectivo puede ser menor que el límite elegido. Cambiar el contexto requiere repetir el análisis.
-4. Revisa **Boreal CPU**. La RAM se aproxima con la fórmula del recomendador local usando el tamaño en disco de llmfit como aproximación al peso del GGUF, tratado como GiB. La advertencia de margen considera la RAM libre actual y la reserva del sistema sin sumar memoria recuperable. Una GPU detectada no activa CUDA. Mide la velocidad real con **Optimizar**.
+4. Revisa **Boreal CPU**. La RAM se aproxima con la fórmula del recomendador local usando el tamaño en disco de llmfit como aproximación al peso del GGUF, tratado como GiB. La advertencia de margen considera la RAM libre actual y la reserva del sistema sin sumar memoria recuperable. Una GPU detectada no activa CUDA. Usa **Optimizar** para medir la CPU y el chat configurable para comparar motores.
 5. Pulsa **Buscar GGUF** para consultar Hugging Face por nombre. La disponibilidad de la variante sugerida depende de los repositorios públicos. Comprueba el autor, la licencia, la cuantización y el tamaño antes de confirmar la descarga. Explorar no sustituye el modelo activo.
 
 ## Catálogo GGUF
@@ -132,10 +146,23 @@ La pregunta y los resultados permanecen en el equipo. Arena no llama a los prove
 
 1. En **Explorar Hugging Face**, escribe un nombre como `Qwen2.5` o pega la dirección del repositorio.
 2. Pulsa **Buscar**. Si aparecen varios repositorios, elige **Ver archivos**. Compara el tamaño de cada variante con tu RAM.
-3. Pulsa **Descargar** y confirma el archivo. Puedes cancelar la transferencia mientras está en curso.
+3. Pulsa **Descargar** y confirma el archivo. Puedes pausar la transferencia o añadir otros modelos a la cola.
 4. Cuando aparezca en **Mis modelos**, pulsa **Activar** y espera a que termine la carga. Abre una conversación nueva.
 
 El catálogo admite repositorios públicos con archivos GGUF individuales en la raíz y SHA-256 publicado. La descarga se verifica antes de incorporarla. Los archivos divididos, proyectores de visión y repositorios privados quedan fuera de esta versión.
+
+### Descargas reanudables
+
+Las descargas de modelos que inicias desde el panel aparecen bajo **Mis modelos**. Boreal transfiere un archivo a la vez. La velocidad es el promedio desde el último inicio y el tiempo restante es aproximado.
+
+- **Pausar** conserva el progreso y deja pasar al siguiente modelo. **Reanudar** continúa desde el último byte guardado. Si hay otra transferencia, se añade al final de la cola.
+- Si se interrumpe la red, vuelve a pulsar **Reanudar** cuando tengas conexión. Si reinicias Boreal, las transferencias pendientes aparecen pausadas. Cerrar solo la pestaña no detiene la descarga.
+- **Descartar** elimina el parcial y su registro después de pedir confirmación. Para una descarga activa, pulsa primero **Pausar**. **Ocultar** quita un aviso de instalación y conserva el modelo.
+- Si el servidor ignora el rango solicitado o falla la verificación SHA-256, **Desde cero** permite descartar el progreso y volver a descargar después de confirmar. Si el repositorio retiró la revisión, descarta la entrada y busca de nuevo el archivo.
+
+El directorio oculto `modelos/.descargas/` contiene los archivos parciales y sus registros de origen, revisión, tamaño y SHA-256. Consérvalo al trasladar la biblioteca con Boreal cerrado. Se comprueba el espacio para los bytes que faltan y se verifica el archivo completo antes de instalarlo. Boreal bloquea duplicados por nombre o huella entre las descargas pendientes y evita sobrescribir un modelo existente.
+
+Los archivos `.part` de versiones anteriores carecen de registro de origen y quedan intactos. Esta función no cubre la descarga inicial de Node.js, llama.cpp ni el modelo de ejemplo del instalador.
 
 ### Desde una carpeta
 
@@ -151,7 +178,7 @@ El panel abre por defecto **En mi equipo**. Para comparar respuestas, deja el ch
 
 | | En mi equipo | En línea |
 | --- | --- | --- |
-| Ejecución | CPU local con llama.cpp | Infraestructura del proveedor |
+| Ejecución | CPU o GPU local con llama.cpp | Infraestructura del proveedor |
 | Modelo | Archivo GGUF en modelos/ | Selección del catálogo del proveedor |
 | Cuenta | Ninguna para el chat | Clave API personal |
 | Internet | Opcional después de instalar | Necesario |
@@ -211,6 +238,26 @@ Selecciona el modelo, pulsa **Adjuntar** y elige un PDF. Antes de enviar, revisa
 
 El lector local incluye [PDF.js](https://github.com/mozilla/pdf.js) 6.5.438 de Mozilla, distribuido bajo [Apache 2.0](../web/pdfjs/LICENSE). Sus dos módulos se sirven desde la carpeta web/pdfjs/build del proyecto.
 
+## Motor local y aceleración
+
+El primer inicio usa CPU. Para probar la GPU, abre **En mi equipo → Motor local · CPU y GPU**. El chat en línea funciona de manera independiente.
+
+1. Pulsa **Instalar CUDA** para NVIDIA o **Instalar Vulkan** para una gráfica compatible. Boreal descarga paquetes oficiales de [llama.cpp b13368](https://github.com/ggml-org/llama.cpp/releases/tag/b13368), comprueba sus huellas SHA-256 y los extrae en carpetas separadas dentro de `runtime/`. Se necesita un controlador compatible. Boreal no instala controladores.
+2. Si el motor ya está instalado, pulsa **Detectar**. Selecciona un modo y, si hay varias tarjetas, el dispositivo. La memoria libre es una lectura puntual. Una gráfica integrada puede compartir RAM con el sistema.
+3. Deja **Capas en GPU** vacío para que llama.cpp ajuste el reparto con un margen objetivo de 768 MiB. El contexto elegido se mantiene. Para limitar la carga manualmente, indica de 1 a 256 capas. Ocho es un punto de partida para probar una distribución parcial. La cantidad real depende del modelo y del motor.
+4. Pulsa **Aplicar motor** al terminar la respuesta actual. El modelo se recarga y se pierde la caché del motor. El puerto local no cambia. La primera carga y la primera respuesta pueden tardar varios minutos.
+5. Consulta **En uso**. Si llama.cpp no comunica el número de capas, el panel muestra la configuración solicitada sin afirmar que se haya cargado esa cantidad. Prueba la misma pregunta varias veces desde el chat configurable y compara la velocidad después del calentamiento.
+
+| Modo | Comportamiento |
+| --- | --- |
+| CPU | Usa el motor inicial y permite optimizar sus hilos. |
+| Automático | Prueba los motores instalados en orden CUDA, Vulkan y CPU. No descarga nada por su cuenta. |
+| CUDA o Vulkan | Prueba el motor seleccionado. Si falla la detección o la carga, intenta CPU. |
+
+La selección se recuerda por plataforma en `datos/motor-*.json`. Si un controlador falla durante la generación, selecciona CPU y vuelve a activar el modelo. Al usar `BOREAL_SERVER` se respeta el ejecutable externo. Loyal conserva su requisito de motor parcheado.
+
+Las descargas opcionales rondan 25–31 MB para Vulkan y 781–838 MB para CUDA incluyendo bibliotecas. Reserva espacio adicional para extraerlas. Los motores opcionales requieren curl y tar. La cola reanudable se aplica solo a los GGUF. En Linux se necesita que los controladores estén disponibles dentro del entorno de ejecución, incluido WSL. El hardware ARM64 sigue pendiente de validación.
+
 ## Optimizar la CPU
 
 Con el equipo libre y un modelo activo, pulsa **Optimizar**. El chat se pausa mientras se prueba el modelo. En discos lentos o con modelos grandes puede tardar varios minutos. **Cancelar prueba** recupera la configuración anterior. **Restablecer** borra el perfil y vuelve al ajuste automático.
@@ -221,7 +268,7 @@ Boreal compara el modo automático con la mitad, la cuarta parte y el total de p
 - **RAM libre** cambia al abrir o cerrar programas. El porcentaje junto al modelo compara el archivo con la RAM total. El motor y el contexto también necesitan memoria.
 - El resultado de una prueba breve no predice la calidad, el tiempo de carga ni la velocidad con documentos largos.
 
-Esta versión usa CPU, un modelo a la vez y **8192 tokens de contexto** por defecto. Puedes cambiarlo desde el panel (**Ventana de contexto**: `4096`, `8192`, `16384` o `32768` tokens) o fijarlo con la variable de entorno `BOREAL_CTX`. Un contexto mayor permite adjuntar archivos más largos, pero consume más RAM y puede hacer más lento el procesamiento en CPU. No utiliza aceleración GPU ni modifica los pesos.
+Boreal usa un modelo a la vez y **8192 tokens de contexto** por defecto. Puedes cambiarlo desde el panel (**Ventana de contexto**: `4096`, `8192`, `16384` o `32768` tokens) o fijarlo con la variable de entorno `BOREAL_CTX`. Un contexto mayor permite adjuntar archivos más largos, pero consume más RAM y puede hacer más lento el procesamiento en CPU. Cambiar el contexto no modifica los pesos.
 
 ## API local
 
@@ -248,6 +295,8 @@ $respuesta.choices[0].message.content
 **Privacidad.** El chat de **En mi equipo** se procesa en tu PC. Las conversaciones de **En línea** se envían al proveedor elegido. El catálogo envía las búsquedas a Hugging Face y la instalación contacta a los proveedores indicados. La interfaz del chat usa el almacenamiento del navegador. Copiar la carpeta no transfiere ese historial. El servidor escucha solo en 127.0.0.1 y no exige contraseña local. No lo expongas a Internet ni a una red compartida.
 
 ## Solución de problemas
+
+**Archivo auxiliar MTP o error Gemma4Assistant**. Los archivos como `mtp-gemma-4-12B-it.gguf` necesitan el modelo principal correspondiente. Boreal los identifica en la biblioteca y evita activarlos. Elige un modelo Instruct independiente. Puedes conservar el auxiliar en la carpeta.
 
 | Si ocurre esto | Prueba lo siguiente |
 | --- | --- |
@@ -300,7 +349,7 @@ Opciones para PowerShell desde la raíz del proyecto en Windows x64.
 .\Boreal.cmd --sin-navegador
 
 # Ejecutar las pruebas con el Node local
-.\runtime\node.exe --test tests/boreal.test.mjs
+.\runtime\node.exe --test tests/boreal.test.mjs tests/descargas.test.mjs tests/motores.test.mjs
 ```
 
 Las opciones anteriores son independientes. Para evitar descargar el ejemplo al preparar el entorno, usa `.\Boreal.cmd --solo-instalar --sin-modelo`. Puedes definir `BOREAL_SERVER` con la ruta absoluta de un motor compatible (llama-server.exe en Windows o llama-server en Linux), `BOREAL_PORT` con un puerto alternativo y `BOREAL_CTX` con el tamaño de contexto (`4096`, `8192`, `16384` o `32768`). Con el entorno preparado, también puedes ejecutar `node src/servidor.mjs` usando Node.js 22.16 o superior.

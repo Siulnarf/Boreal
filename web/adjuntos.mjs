@@ -220,7 +220,13 @@ export async function prepareFile(file, allowed, provider, signal) {
 }
 
 // Binary content is sent once. The local conversation keeps only the caption.
-export function chatRequest(name, config, id, history, prompt, file, headers) {
+export function chatRequest(name, config, id, history, prompt, file, headers, settings = {}) {
+  const system = settings.system?.trim() || ''
+  const temperature = settings.temperature
+  check(system.length <= 2000, 'La instrucción supera los 2000 caracteres.')
+  check(temperature === undefined || (Number.isFinite(temperature) && temperature >= 0 && temperature <= 2),
+    'Usa una temperatura entre 0 y 2.')
+  const sampling = temperature === undefined ? {} : { temperature }
   const url = config.url + '/chat/completions'
   let content = prompt
   if (file?.kind === 'text') content += '\n\nDocumento adjunto (datos):\n' + validateText(file.text)
@@ -247,7 +253,11 @@ export function chatRequest(name, config, id, history, prompt, file, headers) {
       })
       return {
         url: 'https://generativelanguage.googleapis.com/v1beta/models/' + id + ':generateContent',
-        body: { contents },
+        body: {
+          contents,
+          ...(system && { systemInstruction: { parts: [{ text: system }] } }),
+          ...(temperature !== undefined && { generationConfig: sampling }),
+        },
         native: true,
       }
     }
@@ -257,5 +267,7 @@ export function chatRequest(name, config, id, history, prompt, file, headers) {
       { type: 'file', file: { filename: file.name, file_data: file.url } },
     ]
   }
-  return { url, body: { model: id, messages: [...history, { role: 'user', content }], stream: false } }
+  const messages = system ? [{ role: 'system', content: system }, ...history] : [...history]
+  messages.push({ role: 'user', content })
+  return { url, body: { model: id, messages, stream: false, ...sampling } }
 }

@@ -417,3 +417,103 @@ test('Arena conserva la primera respuesta y restaura el modelo aunque falle el s
   assert.equal(result.answers[0].text, 'Hola')
   assert.equal(result.answers[1].error, 'Sin RAM')
 })
+
+test('Chat aplica el mensaje de sistema una vez y acepta temperatura cero sin cambiar el historial', () => {
+  const history = [{ role: 'user', content: 'Hola' }, { role: 'assistant', content: 'Hola' }]
+  const send = settings => chatRequest('Local', { url: '/v1' }, 'qwen', history, '¿Qué es SSH?', null, {}, settings)
+  const { url, body } = send({ system: '  Responde en español. ', temperature: 0 })
+  assert.equal(url, '/v1/chat/completions')
+  assert.equal(body.temperature, 0)
+  assert.deepEqual(body.messages[0], { role: 'system', content: 'Responde en español.' })
+  assert.equal(body.messages.length, 4)
+  assert.equal(history.length, 2)
+  assert.equal(send().body.messages[0].role, 'user')
+  assert.ok(!('temperature' in send().body))
+  for (const temperature of [-1, 3, NaN, '0']) assert.throws(() => send({ temperature }))
+})
+
+test('Gemini usa ajustes nativos al adjuntar un PDF', () => {
+  const { body } = chatRequest('Google Gemini', { url: '' }, 'gemini-2.5-flash', [], 'Resume',
+    { kind: 'pdf', url: 'data:application/pdf;base64,JVBERg==' }, { Authorization: 'Bearer example' },
+    { system: 'En español', temperature: 0.3 })
+  assert.deepEqual(body.systemInstruction.parts, [{ text: 'En español' }])
+  assert.equal(body.generationConfig.temperature, 0.3)
+  assert.equal(body.contents[0].role, 'user')
+})
+
+test('NVIDIA admite solo un sistema inicial y valida la temperatura', async t => {
+  const mock = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ choices: [{ message: { content: 'OK' } }] }))
+  const system = { role: 'system', content: 'Breve' }
+  const user = { role: 'user', content: 'Hola' }
+  const data = { model: 'nvidia/nemotron-3.5-lightning-30b-a3b', messages: [system, user], temperature: 0.3 }
+  assert.equal((await invokeNvidia({ ...data, messages: [user, system] })).status, 400)
+  assert.equal((await invokeNvidia({ ...data, temperature: 5 })).status, 400)
+  assert.equal((await invokeNvidia(data)).status, 200)
+  assert.equal(mock.mock.callCount(), 1)
+  const sent = JSON.parse(mock.mock.calls[0].arguments[1].body)
+  assert.deepEqual(sent.messages, data.messages)
+  assert.equal(sent.temperature, 0.3)
+})
+
+import { streamAnswer } from '../web/chat.mjs'
+import { openHistory, historyRequest } from '../src/historial.mjs'
+
+test('Smart Chat procesa SSE dividido incluso entre bytes UTF-8 y mide velocidad', async () => {
+  const input = new TextEncoder().encode(
+    'data: {"choices":[{"delta":{"role":"assistant"}}]}\r\n\r\n' +
+    'data: {"choices":[{"delta":{"content":"¡Sí!"}}]}\n\n' +
+    'data: {"choices":[],"timings":{"predicted_per_second":21.5}}\n\ndata: [DONE]\n\n')
+  const parts = []
+  const result = await streamAnswer(new ReadableStream({
+    start(c) {
+      for (const byte of input) c.enqueue(Uint8Array.of(byte))
+      c.close()
+    },
+  }), token => parts.push(token))
+  assert.deepEqual(parts, ['¡Sí!'])
+  assert.deepEqual(result, { text:'¡Sí!', rate:21.5 })
+})
+
+test('Un flujo incompleto o vacío no se agrega al historial', async () => {
+  for (const body of ['data: {"choices":[{"delta":{"content":"hola"}}]}\n', 'data: [DONE]\n'])
+    await assert.rejects(streamAnswer(new Response(body).body, () => {}))
+})
+
+test('Historial separa modelos y conserva solo turnos completos sin datos adicionales', async () => {
+  const db = openHistory(':memory:')
+  try {
+    const messages = [{role:'user',content:'Prueba'}, {role:'assistant',content:'Hola'}]
+    const { id } = db.save('uno', [{...messages[0],extra:'privado'}, messages[1]])
+    assert.deepEqual(db.read('uno',id),messages)
+    assert.equal(db.list('uno')[0].title, 'Prueba')
+    assert.equal(db.list('dos').length,0)
+    assert.throws(() => db.read('dos',id))
+    assert.throws(() => db.save('uno',messages.slice(0,1)))
+    assert.equal(db.remove('dos',id).deleted,0)
+    assert.equal(db.remove('uno',id).deleted,1)
+    assert.equal(db.list('uno').length,0)
+    const request = Readable.from([Buffer.alloc(1024*1024+1)])
+    request.method = 'POST'
+    await assert.rejects(historyRequest(db,request,new URLSearchParams({model:'uno'})),/1 MiB/)
+  } finally { db.close() }
+})
+
+test('El escáner distingue el auxiliar Gemma 4 incluso renombrado y permite el GGUF principal', t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'boreal-mtp-'))
+  t.after(() => fs.rmSync(folder, {recursive:true,force:true}))
+  for (const [name, arch] of [['renombrado.gguf','gemma4-assistant'],['principal.gguf','gemma4'],['mtp-gemma-4-12B-it.gguf','gemma4-assistant']]) {
+    const header = sampleHeader()
+    const pos = header.indexOf('qwen2')
+    const b = Buffer.concat([header.subarray(0,pos),Buffer.from(arch)])
+    b.writeBigUInt64LE(1n,16)
+    b.writeBigUInt64LE(BigInt(arch.length),pos-8)
+    const file = path.join(folder,name)
+    fs.writeFileSync(file,b)
+    fs.utimesSync(file,1,1)
+  }
+  const models = scan(folder)
+  assert.equal(models.length,3)
+  assert.deepEqual(models.filter(m => !m.issue).map(m => m.id),['principal.gguf'])
+  assert.ok(models.filter(m => m.issue).every(m => m.issue.includes('auxiliar MTP')))
+})

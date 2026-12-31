@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>BOREAL · Modelos</title>
+  <title>Boreal 0.8.5 Final · Modelos</title>
   <style>
     * {
       box-sizing: border-box;
@@ -235,6 +235,11 @@
       padding: 3px 6px;
       font-size: 13px;
     }
+    #transferList article { margin-top:14px; border-top:1px solid #e3e5f0; padding-top:14px }
+    #transferList .spread { flex-wrap:wrap; gap:10px }
+    #transferList .row { gap:8px; flex-wrap:wrap }
+    #transferList .text { flex:1 1 320px }
+    #transferList button { padding:8px 12px }
     #download,
     #alert {
       margin-top: 16px;
@@ -370,6 +375,10 @@
     #fitPanel .spread, #fitPanel .row { flex-wrap: wrap; gap: 10px; }
     #fitPanel .text, #fitPanel b, #fitPanel small { white-space: normal; overflow-wrap: anywhere; }
     #fitPanel p:empty { display: none; }
+    #motorPanel .row { flex-wrap:wrap; gap:10px }
+    #motorPanel label { display:grid; gap:6px; min-width:0; font-weight:600 }
+    #motorPanel select, #motorPanel input { font-weight:400 }
+    #motorInfo { overflow-wrap:anywhere }
     #tuner {
       margin: -12px 0 30px;
       padding: 20px 22px;
@@ -740,12 +749,37 @@
     .hybrid select, .hybrid textarea { background:white; width:100%; min-width:0; color:inherit; font:inherit; padding:11px; border-radius:10px; border:1px solid #ced2df; }
     .hybrid textarea { resize:vertical; }
     #catalogRows { max-height: 380px; overflow:auto; }
-    #catalogRows a, .ramLink { color:#4936b6; font-size:13px; }
+    #catalogRows a { color:#fff; font-size:13px; white-space:normal; overflow-wrap:anywhere; max-width:100%; }
+    .ramLink { color:#4936b6; font-size:13px; }
     button.ramLink { background:transparent; padding:4px 0; text-decoration:underline; }
     #arenaOutput:empty { display:none; }
     #arenaOutput article { padding:14px; background:#f5f5ff; border-radius:12px; overflow-wrap:anywhere; }
     #arenaOutput p { white-space:pre-wrap; }
     @media(max-width:660px){.hybrid .pair,#arenaOutput{grid-template-columns:1fr}.hybrid .item{padding:14px 0}}
+    .generation { padding: 14px 20px; }
+    .generation summary { cursor:pointer; font-weight:600; color:#4936b6 }
+    .generation label { display:block; margin:10px 0 4px; font-weight:600; font-size:14px }
+    .generation input { width:110px }
+    .generation textarea, #localDraft { display:block; width:100%; resize:vertical; padding:10px; font:inherit; border:1px solid #ced2df; border-radius:10px }
+    #localLog { max-height:45vh; overflow:auto }
+    #localLog article { padding:14px; margin:10px 0; background:#f3f1ff; border-radius:12px; overflow-wrap:anywhere }
+    #localLog article:nth-child(even) { background:#f4f6fa }
+    #localLog article > strong { font-size:13px; color:#4936b6 }
+    #localLog article > div { white-space:pre-wrap }
+    #localLog p, #localLog h4, #localLog ul, #localLog ol { margin:6px 0 }
+    #localLog pre { overflow:auto; padding:14px; background:#171931; color:#eeeefe; border-radius:10px }
+    #localLog pre .keyword { color:#cfafff }
+    #localLog pre .literal { color:#7ef2cd }
+    #localLog pre .comment { color:#b6bdd6 }
+    #localLog pre button { display:block; margin-bottom:10px }
+    #localLog code { color:inherit; font:14px/1.55 Consolas,monospace }
+    #localLog p code { background:#e4e6f3; padding:2px 4px }
+    #guidedChat .tools { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 }
+    #guidedChat .tools button { font-size:13px; padding:8px 12px }
+    #guidedChat .tools select { flex:1 1 240px; min-width:0; text-overflow:ellipsis }
+    #guidedChat button[hidden] { display:none }
+    #localDraft { margin:12px 0 }
+    #localControls { display:flex; gap:10px; flex-wrap:wrap }
   </style>
   <header>
     <div>
@@ -774,9 +808,46 @@
         <svg id="wave" viewBox="0 0 600 260" preserveAspectRatio="none"></svg>
         <div id="status">Conectando</div>
         <h1 id="title">Motor local</h1>
-        <p>CPU &nbsp; · &nbsp; <span id="ctxLabel">8192</span> tokens de contexto &nbsp; · &nbsp; llama.cpp</p>
-        <a id="chat" aria-disabled="true" target="_blank" rel="noopener">Abrir chat <span>↗</span></a>
+        <p><span id="motorLabel">CPU</span> &nbsp; · &nbsp; <span id="ctxLabel">8192</span> tokens de contexto &nbsp; · &nbsp; llama.cpp</p>
+        <a id="chat" aria-disabled="true" target="_blank" rel="noopener">Chat de llama.cpp <span>↗</span></a>
       </section>
+      <details id="guidedChat" class="panel hybrid">
+        <summary>Chat local configurable</summary>
+        <small>Chat temporal · Solo se guarda en este equipo si pulsas Guardar copia. Al cambiar de modelo o recargar se limpia la conversación.</small>
+        <small id="chatAvailability">Activa un modelo para conversar.</small>
+        <details class="generation">
+          <summary>Historial local y exportación</summary>
+          <small>Las copias se guardan sin cifrar en datos/chats.sqlite. Cualquier persona con acceso al gestor puede consultarlas.</small>
+          <div class="tools">
+            <button id="saveChat" disabled>Guardar copia</button>
+            <button id="exportChat" class="soft" disabled>Exportar JSON</button>
+            <button id="historyList" class="soft">Ver historial</button>
+          </div>
+          <div class="tools">
+            <select id="savedChats" aria-label="Conversaciones guardadas"></select>
+            <button id="loadChat" class="soft" disabled>Abrir</button>
+            <button id="deleteChat" class="soft" disabled>Eliminar</button>
+          </div>
+        </details>
+        <details class="generation">
+          <summary>Ajustes de respuesta</summary>
+          <label for="localSystem">Mensaje de sistema</label>
+          <textarea id="localSystem" rows="2" maxlength="2000" autocomplete="off">Responde en español, breve y claro. Si no sabes, dilo.</textarea>
+          <label for="localTemp">Temperatura</label>
+          <input id="localTemp" type="number" min="0" max="2" step="0.01" value="0.3" required />
+          <small>De 0 a 2. Un valor bajo reduce la variación. Límite de 300 tokens y penalización por repetición de 1,1.</small>
+        </details>
+        <div id="localLog" aria-live="polite"></div>
+        <textarea id="localDraft" rows="3" maxlength="6000" placeholder="Escribe una pregunta…" aria-label="Pregunta local"></textarea>
+        <div id="localControls">
+          <button id="localSend" disabled>Enviar</button>
+          <button id="localCancel" class="soft" hidden>Detener</button>
+          <button id="retryChat" class="soft" disabled>Regenerar</button>
+          <button id="editChat" class="soft" disabled>Editar última pregunta</button>
+          <button id="localReset" class="soft">Nuevo chat</button>
+        </div>
+        <small id="localNotice" role="status"></small>
+      </details>
       <div id="alert" role="alert" hidden></div>
       <section class="panel specs">
         <div><label>PROCESADOR</label><b id="cpu">…</b><small id="threads"></small></div>
@@ -786,6 +857,33 @@
           ><small id="speedNote">Envía un mensaje en el chat.</small>
         </div>
       </section>
+      <details class="panel hybrid" id="motorPanel">
+        <summary>Motor local · CPU y GPU</summary>
+        <strong id="motorInfo" role="status"></strong>
+        <small id="motorNote"></small>
+        <div class="pair">
+          <label>Modo de ejecución
+            <select id="motorMode">
+              <option value="cpu">CPU</option>
+              <option value="auto">Automático</option>
+              <option value="cuda">CUDA · NVIDIA</option>
+              <option value="vulkan">Vulkan</option>
+            </select>
+          </label>
+          <label>Dispositivo
+            <select id="motorDevice"><option value="">Selección automática</option></select>
+          </label>
+        </div>
+        <div class="pair">
+          <label>Capas en GPU
+            <input type="number" id="motorLayers" min="1" max="256" step="1" placeholder="Automáticas" />
+          </label>
+          <div class="row"><button id="motorApply">Aplicar motor</button></div>
+        </div>
+        <small>En automático se prueban los motores instalados en orden CUDA, Vulkan y CPU. Deja las capas vacías para ajustar el uso de memoria o indica un número para repartir el trabajo con la CPU.</small>
+        <div class="row" id="motorPackages"></div>
+        <small id="motorInstall" role="status"></small>
+      </details>
       <section id="advisor" class="panel">
         <div class="spread">
           <h2>Recomendado para tu equipo</h2>
@@ -817,7 +915,7 @@
             <p>
               Conversación y programación comparan variantes Qwen2.5 Q4_K_M según los hilos disponibles,
               la memoria y el disco. Rapidez prioriza mediciones de Optimizar. La prueba no mide calidad.
-              El motor usa CPU y no suma la VRAM.
+              Esta estimación usa la RAM del sistema y no suma la VRAM.
             </p>
           </details>
         </div>
@@ -836,7 +934,7 @@
           </div>
         </div>
         <small>Compara hasta cinco modelos antes de descargarlos. La primera consulta instala
-          llmfit desde GitHub. Boreal usa CPU. Las proyecciones para GPU requieren otro motor.</small>
+          llmfit desde GitHub. Las proyecciones pueden diferir del rendimiento real del motor elegido.</small>
         <p id="fitInfo" role="status"></p>
         <div id="fitList"></div>
       </section>
@@ -884,13 +982,11 @@
         ><span id="folderPath"></span>
       </p>
       <section class="panel" id="models"></section>
-      <div id="download" class="panel" hidden>
-        <div class="spread">
-          <div class="text"><b id="jobName"></b><small id="jobState"></small></div>
-          <button id="cancel" class="soft">Cancelar</button>
-        </div>
-        <progress id="progress"></progress>
-      </div>
+      <section id="download" class="panel" aria-label="Descargas" hidden>
+        <strong>Descargas</strong>
+        <small>Una transferencia a la vez. Al reiniciar Boreal, las pendientes quedan en pausa.</small>
+        <div id="transferList"></div>
+      </section>
       <details class="panel hybrid" id="arenaPanel">
         <summary>Boreal Arena · Comparar dos modelos locales</summary>
         <small id="arenaHelp" role="status"></small>
@@ -934,9 +1030,10 @@
         <div id="results"></div>
       </section>
       <footer>
+        <strong>Boreal 0.8.5 Final</strong><br />
         La proporción compara el archivo con la RAM total. El motor, el contexto y otros programas
         también necesitan memoria.<br />El rendimiento varía según el procesador, la memoria y el modelo.
-        Este motor usa solo CPU.
+        Consulta el motor activo en el panel superior.
       </footer>
     </div>
     <section id="cloud" hidden>
@@ -975,6 +1072,14 @@
           <strong id="remoteName">Chat en línea</strong
           ><button id="newChat" class="soft">Nuevo chat</button>
         </div>
+        <details class="generation">
+          <summary>Ajustes de respuesta</summary>
+          <label for="remoteSystem">Mensaje de sistema</label>
+          <textarea id="remoteSystem" rows="2" maxlength="2000" autocomplete="off" placeholder="Opcional"></textarea>
+          <label for="remoteTemp">Temperatura</label>
+          <input id="remoteTemp" type="number" min="0" max="2" step="0.01" placeholder="Auto" />
+          <small>De 0 a 2. Deja los campos vacíos para usar los valores del proveedor. Al enviar, el proveedor recibe estos ajustes.</small>
+        </details>
         <div id="thread" aria-live="polite"></div>
         <div id="notice" role="status"></div>
         <form id="remoteForm">
@@ -1030,6 +1135,7 @@
     </section>
   </main>
   <script type="module">
+    import { setupChat } from '/gestor/chat.mjs'
     import { setupHybrid } from '/gestor/hibrido.mjs'
     import { formats, prepareFile, chatRequest } from '/gestor/adjuntos.mjs'
     document.getElementById('address').textContent = location.host
@@ -1109,12 +1215,80 @@
     $('folder').onclick = () => api('carpeta', {}, true).catch((e) => warn(e.message))
     const results = $('results')
     const threadsLabel = (n) => (n ? n + ' hilos' : 'Automático')
+    const modeField = $('motorMode'), deviceField = $('motorDevice'), layerField = $('motorLayers')
+    let motorKey, deviceKey, packageKey, applying = false
+    const motorName = kind => kind === 'vulkan' ? 'Vulkan' : kind === 'auto' ? 'Automático' : kind.toUpperCase()
+    function showMotor(s) {
+      const m = s.motor
+      if (!m) return
+      const pref = m.preferred, used = m.effective
+      const locked = applying || m.installing || m.external || !!s.loading || !!s.tuning || s.comparing
+      const key = JSON.stringify(pref)
+      if (motorKey !== key) {
+        modeField.value = pref.mode
+        layerField.value = pref.layers === 'auto' ? '' : pref.layers
+        motorKey = key
+        deviceKey = ''
+      }
+      const mode = modeField.value
+      const devices = m.detected[mode] || []
+      const signature = JSON.stringify([mode, devices])
+      if (signature !== deviceKey) {
+        const previous = deviceField.value
+        deviceField.replaceChildren(new Option('Selección automática', ''),
+          ...devices.map(d => new Option(d.id + ' · ' + d.name + ' · ' + d.free + ' MiB libres', d.id)))
+        const wanted = mode === pref.mode ? pref.device : previous
+        if (wanted && devices.some(d => d.id === wanted)) deviceField.value = wanted
+        deviceKey = signature
+      }
+      modeField.disabled = locked
+      deviceField.disabled = locked || !devices.length
+      layerField.disabled = locked || mode === 'cpu'
+      const pack = m.packages.find(p => p.kind === mode)
+      $('motorApply').disabled = locked || (pack && !pack.installed)
+      $('motorLabel').textContent = used ? motorName(used.kind) : 'Sin carga'
+      $('motorInfo').textContent = used ? 'En uso · ' + motorName(used.kind) +
+        (used.device ? ' · ' + used.device.name : '') +
+        (used.offload ? ' · ' + used.offload.count + ' de ' + used.offload.total + ' capas en GPU' :
+          used.device ? ' · Capas solicitadas: ' + (pref.layers === 'auto' ? 'automáticas' : pref.layers) + ' · Reparto real sin confirmar' : '') : 'Preferencia · ' + motorName(pref.mode)
+      $('motorNote').textContent = m.external ? 'BOREAL_SERVER controla el ejecutable externo.' :
+        used?.warning || (mode === 'auto' && !m.packages.some(p => p.installed)
+          ? 'Instala un motor GPU para acelerar la inferencia.' : 'Aplicar recarga el modelo sin cambiar el puerto.')
+      const packKey = JSON.stringify([m.packages, locked])
+      if (packageKey !== packKey) {
+        $('motorPackages').replaceChildren(...m.packages.map(p => {
+          const name = motorName(p.kind)
+          const b = button(p.installed ? 'Detectar ' + name : 'Instalar ' + name + ' · ' + p.mb + ' MB', async () => {
+            if (!p.installed && !confirm('¿Descargar ' + name + ' desde GitHub? Aproximadamente ' + p.mb + ' MB.')) return
+            b.disabled = true
+            try { await api('motor-instalar', {kind:p.kind}, true); await refresh() }
+            finally { packageKey = '' }
+          })
+          b.disabled = locked
+          return b
+        }))
+        packageKey = packKey
+      }
+      $('motorInstall').textContent = m.installNote || 'Usa Detectar para listar las GPU de cada motor instalado. El primer arranque puede tardar varios minutos.'
+    }
+    modeField.onchange = () => showMotor(state)
+    $('motorApply').onclick = async () => {
+      if (applying || !layerField.reportValidity()) return
+      const mode = modeField.value
+      const args = { mode, layers:mode === 'cpu' ? '' : layerField.value, device:deviceField.value }
+      applying = true
+      showMotor(state)
+      try { await api('motor', args, true) }
+      catch (e) { warn(e.message) }
+      finally { applying = false; await refresh() }
+    }
     function showTuner(s) {
       const t = s.tuning,
         p = s.profile
-      $('tune').disabled = t ? !!t.restoring : !s.active || s.busy
+      const cpuOnly = s.motor?.preferred.mode === 'cpu'
+      $('tune').disabled = t ? !!t.restoring : !cpuOnly || !s.active || s.busy || s.comparing
       $('tune').textContent = t ? 'Cancelar prueba' : p ? 'Volver a medir' : 'Optimizar'
-      $('reset').hidden = !p || !!t
+      $('reset').hidden = !cpuOnly || !p || !!t
       $('reset').disabled = s.busy
       const info = t
         ? t.restoring
@@ -1123,7 +1297,7 @@
         : p
           ? 'Perfil aplicado · ' + threadsLabel(p.threads) + ' · Mediana de tres pruebas en tokens/s'
           : 'Compara la generación con distintos hilos. El chat se pausa durante la prueba.'
-      $('tuneInfo').textContent = info
+      $('tuneInfo').textContent = cpuOnly ? info : 'Selecciona CPU para optimizar los hilos. En GPU puedes medir el rendimiento desde el chat.'
       $('scores').replaceChildren(
         ...(t?.results || p?.results || []).map((r) => {
           const cell = el('div', r.rate.toFixed(2) + ' t/s', r.threads === p?.threads ? 'selected' : '')
@@ -1294,7 +1468,7 @@
         (r.reclaim ? ' tras liberar el modelo activo' : '')
       button.textContent =
         m.id === state.active ? 'Abrir chat ↗' : m.installed ? 'Activar' : 'Descargar · ' + size(m.size)
-      button.disabled = !!state.loading || (!m.installed && state.busy)
+      button.disabled = !!state.loading || (!m.installed && queued(m.id))
     }
     const fitGoal = $('fitGoal'), fitRun = $('fitRun'), fitList = $('fitList'), fitInfo = $('fitInfo')
     function clearFit() {
@@ -1405,11 +1579,24 @@
         warn(e.message)
       }
     }
+    function settingsFor(prefix) {
+      const field = $(prefix + 'Temp')
+      if (!field.checkValidity()) {
+        field.closest('details').open = true
+        field.reportValidity()
+        return null
+      }
+      return { system: $(prefix + 'System').value,
+        temperature: field.value === '' ? undefined : field.valueAsNumber }
+    }
+    const syncChat = setupChat($, settingsFor)
     async function refresh() {
       try {
         const s = await api('estado')
         state = s
         hybrid.sync(s)
+        syncChat(s)
+        showMotor(s)
         showTuner(s)
         showContext(s)
         $('analyze').disabled = analyzing || !!s.loading
@@ -1420,7 +1607,10 @@
             drawAdvice()
           }
         } else if (!analyzing && analysisKey !== fingerprint(s)) void analyze()
-        else if (report) $('pickAction').disabled = !report.choices[goal].pick?.installed && s.busy
+        else if (report) {
+          const pick = report.choices[goal].pick
+          $('pickAction').disabled = !!pick && !pick.installed && queued(pick.id)
+        }
         const hw = s.hardware
         if (hw) {
           $('cpu').textContent = hw.cpu
@@ -1433,7 +1623,7 @@
             ? 'Promedio desde la última carga.'
             : 'Envía un mensaje en el chat.'
         }
-        const { models, active, loading, job, busy } = s
+        const { models, active, loading, busy } = s
         if (message !== s.error) {
           message = s.error
           warn(message)
@@ -1451,7 +1641,7 @@
         $('chat').setAttribute('aria-disabled', String(!active || s.comparing))
         if (active && !s.comparing) $('chat').href = '/'
         else $('chat').removeAttribute('href')
-        const sig = JSON.stringify([models, active, loading, busy, s.contextSize, s.comparing])
+        const sig = JSON.stringify([models, active, loading, busy, s.contextSize, s.comparing, !!s.tuning, s.downloads?.map(d => d.id)])
         if (signature !== sig) {
           signature = sig
           $('models').replaceChildren(
@@ -1472,25 +1662,7 @@
           if (!models.length) $('models').append(el('div', 'Descarga tu primer modelo abajo.', 'item'))
           for (const b of results.querySelectorAll('[data-file]')) updateButton(b)
         }
-        $('download').hidden = !job
-        if (job) {
-          $('jobName').textContent = job.name
-          $('jobState').textContent =
-            job.status +
-            (job.size
-              ? ' · ' +
-                size(job.bytes) +
-                ' de ' +
-                size(job.size) +
-                ' · ' +
-                Math.floor((100 * job.bytes) / job.size) +
-                '%'
-              : '')
-          $('cancel').hidden = !busy
-          $('progress').hidden = !busy
-          $('progress').max = job.size || 1
-          $('progress').value = job.bytes
-        }
+        drawDownloads(s.downloads)
       } catch {
         message = 'offline'
         warn('Sin conexión. Inicia el gestor con Boreal.cmd en Windows o bash Boreal.sh en Linux.')
@@ -1502,8 +1674,9 @@
       const has = state.models?.some(
         (m) => m.id === b.dataset.file || (m.id === 'loyal' && b.dataset.file === 'loyal-6gb.gguf'),
       )
-      b.disabled = has || state.busy || !!state.tuning || state.comparing || b.dataset.disk === 'false'
-      b.textContent = has ? 'Instalado' : 'Descargar'
+      const pending = queued(b.dataset.file)
+      b.disabled = has || pending || !!state.tuning || state.comparing || b.dataset.disk === 'false'
+      b.textContent = has ? 'Instalado' : pending ? 'En descargas' : state.busy ? 'Añadir a la cola' : 'Descargar'
     }
     let ticket = 0
     async function browse(term, direct = false) {
@@ -1568,7 +1741,63 @@
           browse(b.textContent)
         }),
     )
-    $('cancel').onclick = () => api('cancelar', {}, true).catch((e) => warn(e.message))
+    function queued(name) {
+      return state.downloads?.some(d => d.state !== 'done' && d.name.toLowerCase() === name?.toLowerCase())
+    }
+    function remaining(seconds) {
+      const min = Math.floor(seconds / 60)
+      return min >= 60 ? Math.floor(min / 60) + ' h ' + min % 60 + ' min'
+        : min ? min + ' min ' + seconds % 60 + ' s' : seconds + ' s'
+    }
+    const transfers = new Map()
+    function drawDownloads(list = []) {
+      $('download').hidden = !list.length
+      for (const [id, ui] of transfers) if (!list.some(d => d.id === id)) {
+        ui.box.remove()
+        transfers.delete(id)
+      }
+      for (const d of list) {
+        let ui = transfers.get(d.id)
+        if (!ui) {
+          const box = el('article', ''), actions = el('div', '', 'row')
+          const top = el('div', '', 'spread'), title = el('div', '', 'text')
+          const status = el('small', ''), bar = document.createElement('progress')
+          bar.setAttribute('aria-label', d.name)
+          title.append(el('b', d.name), el('small', d.repo), status)
+          top.append(title, actions)
+          box.append(top, bar)
+          $('transferList').append(box)
+          transfers.set(d.id, ui = { box, actions, bar, status })
+        }
+        const pct = Math.floor(d.bytes * 100 / d.size)
+        const speed = d.rate > 0 ? ' · ' + (d.rate / 1e6).toFixed(2) + ' MB/s · ' +
+          remaining(Math.ceil((d.size - d.bytes) / d.rate)) + ' restantes aprox.' : ''
+        ui.status.textContent = d.status + ' · ' + size(d.bytes) + ' de ' + size(d.size) + ' · ' + pct + '%' + speed
+        ui.bar.max = d.size
+        ui.bar.value = d.bytes
+        ui.bar.hidden = d.state === 'done'
+        if (ui.state === d.state) continue
+        ui.state = d.state
+        ui.actions.replaceChildren()
+        function add(label, action, question) {
+          const b = button(label, async () => {
+            if (question && !confirm(question + ' ' + d.name + '?')) return
+            b.disabled = true
+            try { await api(action, {id:d.id}, true); await refresh() }
+            finally { b.disabled = false }
+          })
+          ui.actions.append(b)
+        }
+        if (d.state === 'done') add('Ocultar', 'cancelar')
+        else if (d.state === 'active') add('Pausar', 'pausar')
+        else {
+          if (d.state === 'queued') add('Pausar', 'pausar')
+          else if (d.state === 'restart') add('Desde cero', 'reiniciar', '¿Descartar el parcial y reiniciar')
+          else add(state.busy ? 'Añadir a la cola' : 'Reanudar', 'reanudar')
+          add('Descartar', 'cancelar', '¿Eliminar la descarga incompleta de')
+        }
+      }
+    }
     async function poll() {
       await refresh()
       setTimeout(poll, state.loading || state.busy ? 750 : 1800)
@@ -1803,7 +2032,7 @@
       function controls() {
         renderFile()
         reviewPdf()
-        for (const field of [provider, token, $('catalog'), $('newChat'), draft])
+        for (const field of [provider, token, $('catalog'), $('newChat'), draft, $('remoteSystem'), $('remoteTemp')])
           field.disabled = !!pending
         freeOnly.disabled = !!pending || !models.length
         search.disabled = !!pending || !models.length
@@ -1843,6 +2072,7 @@
       function clearSession() {
         pending?.abort()
         pending = null
+        $('remoteSystem').value = $('remoteTemp').value = ''
         token.value = search.value = selected = ''
         models = []
         freeOnly.checked = false
@@ -1965,6 +2195,8 @@
           $('notice').textContent = 'Este modelo ya no admite el archivo. Quítalo para continuar.'
           return
         }
+        const generation = chat ? settingsFor('remote') : null
+        if (chat && !generation) return
         const task = (pending = new AbortController())
         const timer = setTimeout(() => task.abort(), chat ? 120000 : 25000)
         controls()
@@ -1988,7 +2220,7 @@
           let requestUrl = config.catalog || config.url + '/models'
           let native = false
           if (chat) {
-            const submission = chatRequest(name, config, selected, history, message, file, headers)
+            const submission = chatRequest(name, config, selected, history, message, file, headers, generation)
             requestUrl = submission.url
             native = submission.native
             options.method = 'POST'
