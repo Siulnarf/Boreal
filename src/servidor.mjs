@@ -1,6 +1,9 @@
 import { exe, engine, win, engineEnv, openDesktop } from './plataforma.mjs'
 import { advisor } from './llmfit.mjs'
-import { analyze } from './recomendador.mjs'
+import { compare, readMatch } from './arena.mjs'
+import { localMetadata, remoteMetadata, plan, variants } from './ajuste.mjs'
+import catalog from './catalogo/modelos.json' with { type: 'json' }
+import { analyze, processMemory } from './recomendador.mjs'
 import { nvidia } from './nvidia.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
@@ -370,6 +373,44 @@ async function download(repo, name) {
   }
 }
 let analysis = null
+let comparing = false
+async function capacity() {
+  const hw = hardware()
+  const model = library().find(m => m.id === active)
+  if (model) hw.free = Math.min(hw.total, hw.free + 0.8 * Math.min(model.size, await processMemory(worker?.pid)))
+  try {
+    const disk = fs.statfsSync(dir)
+    hw.disk = disk.bavail * disk.bsize
+  } catch {}
+  return hw
+}
+
+async function arena(req, res) {
+  const match = await readMatch(req)
+  const all = library()
+  assert([match.a, match.b].every(id => all.some(m => m.id === id && !m.issue)), 'Revisa los archivos elegidos.')
+  assert(active && !comparing && !loading && !requests && !tuning && !abort,
+    'Activa un modelo y espera a que termine la operación actual.')
+  const cancel = new AbortController()
+  res.once('close', () => cancel.abort())
+  comparing = true
+  try {
+    const load = async id => {
+      await change(id)
+      assert(active === id, 'No se pudo cargar el modelo.')
+    }
+    const ask = async (model, content, signal) => {
+      const reply = await fetch('http://' + host + ':' + internal + '/v1/chat/completions', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(180000)]),
+        body: JSON.stringify({ model, messages: [{ role: 'user', content }], temperature: 0, max_tokens: 256 }),
+      })
+      assert(reply.ok, 'El motor rechazó la pregunta. Prueba con un texto más breve.')
+      return reply.json()
+    }
+    return json(res, await compare(match, active, load, ask, cancel.signal))
+  } finally { comparing = false }
+}
 const app = http.createServer(async (req, res) => {
   try {
     const { method, headers } = req
@@ -390,12 +431,12 @@ const app = http.createServer(async (req, res) => {
       })
       return source.pipe(res)
     }
-    if (p === '/gestor/adjuntos.mjs') {
+    if (p === '/gestor/adjuntos.mjs' || p === '/gestor/hibrido.mjs') {
       res.writeHead(200, {
         'Content-Type': 'text/javascript; charset=utf-8',
         'Cache-Control': 'no-store',
       })
-      return res.end(fs.readFileSync(path.join(base, 'web', 'adjuntos.mjs')))
+      return res.end(fs.readFileSync(path.join(base, 'web', path.basename(p))))
     }
     if (p === '/gestor' || p === '/gestor/') {
       res.writeHead(200, {
@@ -409,7 +450,7 @@ const app = http.createServer(async (req, res) => {
       const action = p.slice(8)
       if (action === 'estado')
         return json(res, {
-          app: 'Boreal',
+          app: 'Boreal', comparing,
           profile,
           tuning,
           active,
@@ -458,8 +499,30 @@ const app = http.createServer(async (req, res) => {
           rows.map((x) => x.id),
         )
       }
-      if (action === 'archivos') return json(res, await files(repo))
+      if (action === 'catalogo') return json(res, catalog)
+      if (action === 'archivos') {
+        const list = await files(repo)
+        return json(res, variants(list, await capacity(), contextSize))
+      }
+      if (action === 'memoria') {
+        let meta, bytes
+        if (repo) {
+          const f = (await files(repo)).find(item => item.name === name)
+          assert(f && /^[a-f0-9]{40}$/.test(f.rev), 'Archivo no disponible')
+          bytes = f.size
+          meta = await remoteMetadata(hf + '/' + repo + '/resolve/' + f.rev + '/' + encodeURIComponent(name)).catch(() => null)
+        } else {
+          const m = library().find(item => item.id === name && !item.issue)
+          assert(m, 'Revisa el archivo local.')
+          bytes = m.size
+          meta = localMetadata(m.file)
+        }
+        const hw = await capacity()
+        return json(res, { ctx: contextSize, ...plan(bytes, hw, contextSize, meta) })
+      }
       assert(method === 'POST', 'Usa POST')
+      assert(!comparing, 'Espera a que termine la comparación local.')
+      if (action === 'arena') return await arena(req, res)
       if (action === 'advisor') return json(res, await advisor(q.get('goal'), contextSize))
       if (action === 'optimizar' || action === 'restablecer') {
         const m = library().find((x) => x.id === active)
@@ -481,6 +544,7 @@ const app = http.createServer(async (req, res) => {
       else throw Error('Operación desconocida')
       return json(res, { ok: true })
     }
+    if (comparing) return json(res, { error: { message: 'Comparación local en curso' } }, 503)
     if (!active) {
       if (p === '/') {
         res.writeHead(302, { Location: '/gestor' })

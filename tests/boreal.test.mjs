@@ -320,3 +320,100 @@ test('Advisor tolera equipos sin GPU y catálogos vacíos', () => {
   assert.equal(fitReport({ system: {}, models: [] }, 4096).vram, null)
   assert.throws(() => fitReport({ system: {} }, 4096))
 })
+
+import { metadata, plan, variants, remoteMetadata } from '../src/ajuste.mjs'
+import { compare, readMatch } from '../src/arena.mjs'
+import catalog from '../src/catalogo/modelos.json' with { type: 'json' }
+
+function sampleHeader() {
+  const out = Buffer.alloc(600)
+  out.write('GGUF')
+  out.writeUInt32LE(3,4)
+  out.writeBigUInt64LE(1n,8)
+  const entries = { 'general.architecture':'qwen2', 'qwen2.block_count':24,
+    'qwen2.attention.head_count':14, 'qwen2.attention.head_count_kv':2,
+    'qwen2.embedding_length':896, 'qwen2.context_length':8192 }
+  out.writeBigUInt64LE(BigInt(Object.keys(entries).length),16)
+  let pos = 24
+  function string(s) {
+    pos = out.writeBigUInt64LE(BigInt(s.length),pos)
+    pos += out.write(s,pos)
+  }
+  for (const [key,value] of Object.entries(entries)) {
+    string(key)
+    pos = out.writeUInt32LE(typeof value === 'string' ? 8 : 4,pos)
+    if (typeof value === 'string') string(value)
+    else pos = out.writeUInt32LE(value,pos)
+  }
+  return out.subarray(0,pos)
+}
+
+test('GGUF calcula KV con atención agrupada y respeta el contexto nativo', () => {
+  const info = metadata(sampleHeader())
+  assert.equal(info.perToken, 12288)
+  const r = plan(2 ** 30, { free: 8e9, total: 8e9 }, 16384, info)
+  assert.equal(r.max, 8192)
+  assert.equal(r.fits, false)
+  assert.equal(r.need, 2 ** 31 + 16384 * 12288)
+})
+
+test('Cabeceras dañadas y longitudes imposibles usan estimación general', () => {
+  const b = sampleHeader()
+  assert.equal(metadata(b.subarray(0,32)), null)
+  b.writeBigUInt64LE(2n ** 63n,24)
+  assert.equal(metadata(b), null)
+})
+
+test('Lee cabeceras remotas recibidas como Uint8Array', async t => {
+  const bytes = sampleHeader()
+  t.mock.method(globalThis, 'fetch', async () => new Response(new Uint8Array(bytes), {
+    status: 206, headers: { 'Content-Range': 'bytes 0-999/3000' },
+  }))
+  assert.deepEqual(await remoteMetadata('https://example.com'), metadata(bytes))
+})
+
+test('Una descarga completa se cancela cuando el origen ignora Range', async t => {
+  const response = new Response(sampleHeader())
+  t.mock.method(globalThis, 'fetch', async () => response)
+  assert.equal(await remoteMetadata('https://example.com'), null)
+  assert.equal(response.bodyUsed, true)
+})
+
+test('Prioriza Q4 y baja a Q3 si el disco no permite Q4', () => {
+  const list = [{name:'a-Q3_K_M.gguf',size:2e9},{name:'a-Q4_K_M.gguf',size:3e9}]
+  const hw = { total: 10e9, free: 9e9 }
+  assert.ok(variants(list,hw,4096)[1].recommended)
+  assert.ok(variants(list,{...hw,disk:3e9},4096)[0].recommended)
+  assert.ok(variants(list,{...hw,free:1e9},4096).every(r => !r.recommended))
+})
+
+test('Catálogo local sin duplicados ni comandos externos', () => {
+  assert.ok(catalog.length > 0)
+  assert.equal(new Set(catalog.map(m => m.repo.toLowerCase())).size, catalog.length)
+  for (const m of catalog) {
+    assert.match(m.repo, /^[\w.-]+\/[\w.-]+$/)
+    assert.deepEqual(Object.keys(m).sort(), ['kind','name','repo','untested'])
+  }
+})
+
+test('Arena limita la pregunta y rechaza modelos duplicados', async () => {
+  const body = (a,b,prompt) => [Buffer.from(JSON.stringify({a,b,prompt}))]
+  await assert.rejects(readMatch(body('a','a','Hola')))
+  await assert.rejects(readMatch(body('a','b','a'.repeat(2001))))
+  assert.equal((await readMatch(body('a','b',' Hola '))).prompt, 'Hola')
+})
+
+test('Arena conserva la primera respuesta y restaura el modelo aunque falle el segundo', async () => {
+  const history = []
+  const ask = async (id, prompt) => {
+    history.push(prompt)
+    return {choices:[{message:{content:'Hola'}}]}
+  }
+  const result = await compare({a:'a',b:'b',prompt:'Pregunta'}, 'c', async id => {
+    history.push(id)
+    if (id === 'b') throw Error('Sin RAM')
+  }, ask, new AbortController().signal)
+  assert.deepEqual(history, ['a','Pregunta','b','c'])
+  assert.equal(result.answers[0].text, 'Hola')
+  assert.equal(result.answers[1].error, 'Sin RAM')
+})

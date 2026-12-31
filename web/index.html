@@ -733,6 +733,19 @@
       color: #9e3416;
       font-weight: 600;
     }
+    .hybrid { margin: 20px 0; padding: 20px; }
+    .hybrid summary { cursor: pointer; font-size: 19px; font-weight: 650; }
+    .hybrid small { margin: 8px 0; }
+    .hybrid .pair, #arenaOutput { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:12px; margin:12px 0; }
+    .hybrid select, .hybrid textarea { background:white; width:100%; min-width:0; color:inherit; font:inherit; padding:11px; border-radius:10px; border:1px solid #ced2df; }
+    .hybrid textarea { resize:vertical; }
+    #catalogRows { max-height: 380px; overflow:auto; }
+    #catalogRows a, .ramLink { color:#4936b6; font-size:13px; }
+    button.ramLink { background:transparent; padding:4px 0; text-decoration:underline; }
+    #arenaOutput:empty { display:none; }
+    #arenaOutput article { padding:14px; background:#f5f5ff; border-radius:12px; overflow-wrap:anywhere; }
+    #arenaOutput p { white-space:pre-wrap; }
+    @media(max-width:660px){.hybrid .pair,#arenaOutput{grid-template-columns:1fr}.hybrid .item{padding:14px 0}}
   </style>
   <header>
     <div>
@@ -878,6 +891,32 @@
         </div>
         <progress id="progress"></progress>
       </div>
+      <details class="panel hybrid" id="arenaPanel">
+        <summary>Boreal Arena · Comparar dos modelos locales</summary>
+        <small id="arenaHelp" role="status"></small>
+        <div class="pair">
+          <select id="arenaA" aria-label="Modelo A"></select>
+          <select id="arenaB" aria-label="Modelo B"></select>
+        </div>
+        <textarea id="arenaPrompt" rows="3" maxlength="2000" placeholder="Escribe una pregunta para ambos modelos" aria-label="Pregunta para ambos modelos"></textarea>
+        <button id="arenaRun" disabled>Comparar respuestas</button>
+        <small>Hasta 256 tokens por modelo. Cambiar de modelo vacía la caché de la conversación.</small>
+        <div id="arenaOutput" aria-live="polite"></div>
+      </details>
+      <details class="panel hybrid" id="catalogPanel">
+        <summary>Catálogo GGUF · Originales y modificados</summary>
+        <small>Selección de all-uncensored-ai. Las etiquetas son del catálogo externo. Comprueba el autor, la licencia y la compatibilidad antes de descargar.</small>
+        <div class="pair">
+          <input id="catalogQuery" type="search" aria-label="Filtrar catálogo" placeholder="Buscar por nombre o autor" />
+          <select id="catalogKind" aria-label="Tipo de modelo">
+            <option value="original">Originales</option>
+            <option value="uncensored">Modificados · uncensored</option>
+            <option value="">Todos</option>
+          </select>
+        </div>
+        <small id="catalogCount" role="status">Leyendo catálogo…</small>
+        <div id="catalogRows"></div>
+      </details>
       <h2>Explorar Hugging Face</h2>
       <section class="panel">
         <form>
@@ -991,6 +1030,7 @@
     </section>
   </main>
   <script type="module">
+    import { setupHybrid } from '/gestor/hibrido.mjs'
     import { formats, prepareFile, chatRequest } from '/gestor/adjuntos.mjs'
     document.getElementById('address').textContent = location.host
     const $ = (id) => document.getElementById(id)
@@ -1113,7 +1153,7 @@
     }
     let syncedContext = null
     function updateCtxButton() {
-      const busy = !!state.loading || !!state.tuning || !!state.contextLocked
+      const busy = !!state.loading || !!state.tuning || !!state.contextLocked || state.comparing
       const selected = Number($('ctxSelect').value)
       $('ctxSelect').disabled = busy
       $('ctxApply').disabled = busy || selected === state.contextSize
@@ -1369,6 +1409,7 @@
       try {
         const s = await api('estado')
         state = s
+        hybrid.sync(s)
         showTuner(s)
         showContext(s)
         $('analyze').disabled = analyzing || !!s.loading
@@ -1397,7 +1438,7 @@
           message = s.error
           warn(message)
         }
-        $('status').textContent = s.tuning
+        $('status').textContent = s.comparing ? 'Comparación en curso' : s.tuning
           ? 'Ajustando CPU…'
           : loading
             ? 'Cargando modelo…'
@@ -1407,10 +1448,10 @@
         $('status').className = active ? 'ready' : ''
         $('title').textContent =
           models.find((m) => m.id === (loading || active))?.name || 'Elige un modelo'
-        $('chat').setAttribute('aria-disabled', String(!active))
-        if (active) $('chat').href = '/'
+        $('chat').setAttribute('aria-disabled', String(!active || s.comparing))
+        if (active && !s.comparing) $('chat').href = '/'
         else $('chat').removeAttribute('href')
-        const sig = JSON.stringify([models, active, loading, busy])
+        const sig = JSON.stringify([models, active, loading, busy, s.contextSize, s.comparing])
         if (signature !== sig) {
           signature = sig
           $('models').replaceChildren(
@@ -1423,8 +1464,9 @@
                       await api('activar', { name: m.id }, true)
                       await refresh()
                     })
-              b.disabled = !!loading || !!m.issue
-              return row(m.name, m.issue || 'GGUF · ' + footprint(m.size), b, true)
+              b.disabled = !!loading || !!m.issue || s.comparing
+              const item = row(m.name, m.issue || 'GGUF · ' + footprint(m.size), b, true)
+              return m.issue ? item : hybrid.memory(item, m.id)
             }),
           )
           if (!models.length) $('models').append(el('div', 'Descarga tu primer modelo abajo.', 'item'))
@@ -1460,23 +1502,25 @@
       const has = state.models?.some(
         (m) => m.id === b.dataset.file || (m.id === 'loyal' && b.dataset.file === 'loyal-6gb.gguf'),
       )
-      b.disabled = has || state.busy || !!state.tuning
+      b.disabled = has || state.busy || !!state.tuning || state.comparing || b.dataset.disk === 'false'
       b.textContent = has ? 'Instalado' : 'Descargar'
     }
     let ticket = 0
     async function browse(term, direct = false) {
+      const context = state.contextSize
       const turn = ++ticket
       results.replaceChildren(el('div', 'Consultando Hugging Face…', 'item'))
       try {
         const list = await api(direct ? 'archivos' : 'buscar', direct ? { repo: term } : { q: term })
-        if (ticket !== turn) return
+        if (ticket !== turn || (direct && context !== state.contextSize)) return
+        if (direct) list.sort((a,b) => Number(!!b.recommended) - Number(!!a.recommended))
         results.replaceChildren()
         if (direct)
           results.append(
             row(
               term,
-              'Elige una variante compatible con tu equipo.',
-              button('Volver', () => browse(document.querySelector('#localArea input').value)),
+              'RAM preliminar a ' + state.contextSize + ' tokens. Calcula la RAM para revisar la cabecera de cada archivo.',
+              button('Volver', () => browse(document.querySelector('#localArea form input').value)),
             ),
           )
         if (!list.length)
@@ -1499,8 +1543,11 @@
               $('download').scrollIntoView({ block: 'center' })
             })
             b.dataset.file = f.name
+            b.dataset.disk = String(f.disk)
             updateButton(b)
-            results.append(row(f.name, footprint(f.size), b))
+            const detail = (f.recommended ? '★ Sugerida · ' : '') + size(f.size) +
+              ' · RAM aprox. ' + gib(f.need) + (!f.disk ? ' · Disco insuficiente' : f.fits ? '' : ' · Poca RAM')
+            results.append(hybrid.memory(row(f.name, detail, b), f.name, term))
           }
         }
         results.scrollTop = 0
@@ -1510,14 +1557,14 @@
     }
     document.querySelector('#localArea form').onsubmit = (e) => {
       e.preventDefault()
-      const input = document.querySelector('#localArea input')
+      const input = document.querySelector('#localArea form input')
       input.value = input.value.trim().replace(/^https?:\/\/huggingface\.co\/([^/]+\/[^/?#]+).*$/i, '$1')
-      browse(input.value)
+      browse(input.value, /^[\w.-]+\/[\w.-]+$/.test(input.value))
     }
     document.querySelectorAll('.hint button').forEach(
       (b) =>
         (b.onclick = () => {
-          document.querySelector('#localArea input').value = b.textContent
+          document.querySelector('#localArea form input').value = b.textContent
           browse(b.textContent)
         }),
     )
@@ -1526,6 +1573,7 @@
       await refresh()
       setTimeout(poll, state.loading || state.busy ? 750 : 1800)
     }
+    const hybrid = setupHybrid({ $, el, api, button, row, browse, gib, state: () => state, refresh })
     poll()
     // Remote sessions never use the local inference API or persistent storage.
     function setupRemote() {

@@ -16,6 +16,12 @@ Find a language model that fits your PC before you download it. Boreal combines 
 - **Buscar GGUF** searches Hugging Face. Check the model license, file size and quantization before downloading. You can also copy compatible GGUF files into `modelos/`.
 - **Optimizar** measures local CPU performance. The bundled engine uses CPU inference. GPU estimates describe potential performance with a suitable backend. Linux ARM64 hardware testing is pending.
 
+## Compare two local models
+
+Open **Catálogo GGUF** to browse an offline snapshot of desktop model references from [all-uncensored-ai](https://github.com/51bodila/all-uncensored-ai). **Calcular RAM** reads a limited header from disk or Hugging Face and falls back to a general estimate if needed. Verify the license and publisher before downloading.
+
+With two local GGUFs and one active model, open **Boreal Arena** and enter a question. The local API pauses while each model answers in turn. Boreal attempts to restore the previous model. Model loading time is excluded.
+
 ## Connect a client
 
 Use `http://127.0.0.1:18081/v1` as the API base URL. Switch models in the dashboard without changing your client configuration. Keep this unauthenticated service on localhost.

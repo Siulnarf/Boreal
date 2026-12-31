@@ -1,6 +1,12 @@
 # Cambios en Boreal
 
-## 0.7.0 · En desarrollo
+## 0.8.0 · En desarrollo
+
+- Catálogo integrado con 316 referencias GGUF derivadas de all-uncensored-ai. Puedes filtrar por autor, nombre y tipo.
+- Selección preliminar de cuantización, estimación de memoria por cabecera y sugerencia de contexto.
+- Boreal Arena compara dos modelos locales por turnos, mide el tiempo y recupera el modelo inicial cuando es posible.
+
+## 0.7.0
 
 - Boreal Advisor instala llmfit bajo demanda y compara candidatos GGUF para cuatro tareas.
 - Las proyecciones del hardware detectado aparecen junto al cálculo de RAM del motor CPU de Boreal.

@@ -8,7 +8,7 @@
 
 Boreal reúne tu biblioteca GGUF, llama.cpp y el chat en una interfaz web local. Cambia de modelo sin cambiar el puerto de tu API. También puedes usar proveedores en línea desde una pestaña independiente.
 
-**0.7.0 en desarrollo** · Windows 10/11 x64 · Linux x64 y ARM64 · Inferencia por CPU con llama.cpp
+**0.8.0 en desarrollo** · Windows 10/11 x64 · Linux x64 y ARM64 · Inferencia por CPU con llama.cpp
 
 [Descargar ZIP de main](https://github.com/Siulnarf/Boreal/archive/refs/heads/main.zip) · [Guía completa](docs/GUIA.md) · [Pruebas automáticas](https://github.com/Siulnarf/Boreal/actions) · [Desarrollo](CONTRIBUTING.md)
 
@@ -28,6 +28,8 @@ El primer inicio requiere internet para preparar Node.js y llama.cpp. Si la bibl
 
 | Objetivo | Pasos |
 | --- | --- |
+| Encontrar una variante GGUF | Abre el [catálogo](docs/GUIA.md#catálogo-gguf) y pulsa **Calcular RAM** para estimar el contexto antes de descargar. |
+| Comparar respuestas locales | En [Boreal Arena](docs/GUIA.md#boreal-arena), prueba dos GGUF con la misma pregunta y compara sus tiempos. |
 | Comparar modelos antes de descargar | Abre [Boreal Advisor](docs/GUIA.md#boreal-advisor), elige una tarea y pulsa **Explorar con llmfit**. |
 | Usar un modelo propio | Copia el GGUF en `modelos/` y [selecciónalo en la biblioteca](docs/GUIA.md#añadir-y-cambiar-modelos). Loyal 6GB requiere un motor parcheado. |
 | Elegir un modelo para tu equipo | Consulta la [estimación de RAM](docs/GUIA.md#qué-modelo-elegir) y [prueba el rendimiento de la CPU](docs/GUIA.md#optimizar-la-cpu). |

@@ -4,7 +4,7 @@
 
 **Descarga modelos GGUF, conversa con ellos y compara su rendimiento en tu PC.** Boreal administra un motor de [llama.cpp](https://github.com/ggml-org/llama.cpp) desde el navegador. La pestaña **En línea** ofrece un chat opcional con proveedores externos. El chat local y la API conservan la misma dirección aunque cambies de modelo.
 
-**Windows 10/11 x64 · Linux x64 y ARM64 · CPU · Versión 0.7.0**
+**Windows 10/11 x64 · Linux x64 y ARM64 · CPU · Versión 0.8.0**
 
 [Windows](#instalación-en-windows) · [Linux](#instalación-en-linux) · [Primer chat](#primer-chat) · [Recomendaciones](#qué-modelo-elegir) · [Modelos](#añadir-y-cambiar-modelos) · [En línea](#modelos-en-línea) · [Adjuntos](#adjuntar-documentos-y-fotos) · [Rendimiento](#optimizar-la-cpu) · [API](#api-local) · [Ayuda](#solución-de-problemas)
 
@@ -100,12 +100,38 @@ Los límites de tamaño por CPU son orientativos. Con menos de 4 hilos se propon
 4. Revisa **Boreal CPU**. La RAM se aproxima con la fórmula del recomendador local usando el tamaño en disco de llmfit como aproximación al peso del GGUF, tratado como GiB. La advertencia de margen considera la RAM libre actual y la reserva del sistema sin sumar memoria recuperable. Una GPU detectada no activa CUDA. Mide la velocidad real con **Optimizar**.
 5. Pulsa **Buscar GGUF** para consultar Hugging Face por nombre. La disponibilidad de la variante sugerida depende de los repositorios públicos. Comprueba el autor, la licencia, la cuantización y el tamaño antes de confirmar la descarga. Explorar no sustituye el modelo activo.
 
+## Catálogo GGUF
+
+En **En mi equipo**, debajo de **Mis modelos**, abre **Catálogo GGUF**. Busca por nombre o autor. El filtro inicial muestra 33 originales. También puedes ver 283 variantes etiquetadas como modificadas por la fuente. La etiqueta *uncensored* describe cómo se anuncia el modelo. No garantiza su comportamiento, seguridad o calidad.
+
+El índice se consulta sin conexión. **Ver GGUF** pide a Hugging Face la lista actual de archivos. Revisa la ficha enlazada, la procedencia y la licencia. Algunas referencias pueden haber cambiado o carecer de archivos compatibles. Boreal mantiene la advertencia **Sin probar** de la fuente. El resto tampoco ha sido validado individualmente por Boreal.
+
+### Memoria y contexto
+
+- La estrella marca una sugerencia preliminar por tamaño, RAM disponible y espacio en disco. Entre las variantes que caben, Boreal prioriza Q4_K_M, Q4_K_S, Q3_K_M, IQ3_M y Q2_K, en ese orden. El resto sigue disponible para selección manual.
+- Pulsa **Calcular RAM** en un archivo de la biblioteca o en un resultado de Hugging Face. Boreal lee hasta 1 MiB de cabecera. En remoto solicita un rango y cancela si el servidor intenta devolver el archivo completo.
+- Para arquitecturas reconocidas con metadatos suficientes, estima una caché KV en FP16 a partir del número de capas, cabezas KV, dimensiones de claves y valores, y tokens. Suma el tamaño del archivo y 1 GiB para el motor. Es una aproximación, especialmente en modelos con atención deslizante. Si faltan datos, usa la estimación general. El máximo sugerido se limita a las opciones de Boreal y, cuando se conoce, al contexto nativo.
+- **Elegir** prepara el nuevo valor en **Ventana de contexto**. Revisa el valor antes de pulsar **Aplicar**. El contexto es global y recarga el modelo activo. Si estás explorando un modelo distinto, actívalo primero o ajusta el contexto antes de cargarlo.
+
+### Procedencia
+
+Índice derivado de [51bodila/all-uncensored-ai](https://github.com/51bodila/all-uncensored-ai/tree/77f01c8987b935f0e6c7610a37e429df10cd2852), con [aviso MIT](../src/catalogo/LICENSE). Solo se conservan nombre, repositorio GGUF, tipo y estado de prueba. El catálogo no incluye los pesos ni ejecuta comandos externos. Para reconstruirlo desde la revisión fijada, usa `node scripts/catalogo.mjs`. Las actualizaciones requieren revisar la nueva revisión y su huella SHA-256.
+
+## Boreal Arena
+
+1. Instala dos GGUF y activa uno. Espera a que termine cualquier descarga o ajuste de CPU.
+2. Abre **Boreal Arena**, selecciona dos modelos distintos y escribe una pregunta de hasta 2000 caracteres.
+3. Pulsa **Comparar respuestas**. Cada modelo recibe solo esa pregunta, con temperatura cero y hasta 256 tokens de salida. El panel muestra el tiempo de respuesta sin carga del motor y, si el motor los proporciona, los tokens y la velocidad.
+4. El servidor ejecuta los modelos por turnos y trata de restaurar el modelo inicial incluso si uno falla. Durante la comparación, la API de inferencia local devuelve HTTP 503. La caché del motor se pierde al cambiar de modelo. Evita iniciar una comparación si dependes de otra sesión local.
+
+La pregunta y los resultados permanecen en el equipo. Arena no llama a los proveedores en línea ni guarda un historial de comparaciones.
+
 ## Añadir y cambiar modelos
 
 ### Desde Hugging Face
 
 1. En **Explorar Hugging Face**, escribe un nombre como `Qwen2.5` o pega la dirección del repositorio.
-2. Pulsa **Buscar → Ver archivos**. Compara el tamaño de cada variante con tu RAM.
+2. Pulsa **Buscar**. Si aparecen varios repositorios, elige **Ver archivos**. Compara el tamaño de cada variante con tu RAM.
 3. Pulsa **Descargar** y confirma el archivo. Puedes cancelar la transferencia mientras está en curso.
 4. Cuando aparezca en **Mis modelos**, pulsa **Activar** y espera a que termine la carga. Abre una conversación nueva.
 

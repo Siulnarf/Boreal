@@ -68,7 +68,7 @@ export function recommend(hw, models, active, goal, ctx = 4096) {
   return { ...info, pick: null, reason: shortDisk ? 'disk' : 'memory' }
 }
 
-async function processMemory(pid) {
+export async function processMemory(pid) {
   if (!Number.isSafeInteger(pid) || pid <= 0) return 0
   if (process.platform === 'linux') {
     try {
