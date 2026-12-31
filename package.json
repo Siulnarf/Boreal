@@ -9,5 +9,6 @@
   "scripts": {
     "start": "node src/servidor.mjs",
     "test": "node --test tests/boreal.test.mjs tests/descargas.test.mjs tests/motores.test.mjs"
-  }
+  },
+  "license": "MIT"
 }

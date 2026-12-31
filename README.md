@@ -45,3 +45,7 @@ El chat local se procesa en tu equipo. El modo en línea envía los mensajes y e
 Las pruebas manuales se realizaron en Windows x64 y Ubuntu x64 bajo WSL. Queda pendiente validar el instalador en hardware ARM64.
 
 [Resolver problemas](docs/GUIA.md#solución-de-problemas) · [Actualizar o desinstalar](docs/GUIA.md#actualizar-o-desinstalar) · [Cambios y próximos pasos](CHANGELOG.md)
+
+## Licencia
+
+Boreal se distribuye bajo la licencia MIT. Consulta [LICENSE](LICENSE). Los componentes de terceros conservan sus propias licencias.
