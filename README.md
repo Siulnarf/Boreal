@@ -8,7 +8,7 @@
 
 Boreal reúne tu biblioteca GGUF, llama.cpp y el chat en una interfaz web local. Cambia de modelo sin cambiar el puerto de tu API. También puedes usar proveedores en línea desde una pestaña independiente.
 
-**0.8.5 Final** · Windows 10/11 x64 · Linux x64 y ARM64 · llama.cpp con CPU, CUDA o Vulkan
+**0.9.0** · Windows 10/11 x64 · Linux x64 y ARM64 · llama.cpp con CPU, CUDA o Vulkan
 
 [Descargar ZIP de main](https://github.com/Siulnarf/Boreal/archive/refs/heads/main.zip) · [Guía completa](docs/GUIA.md) · [Pruebas automáticas](https://github.com/Siulnarf/Boreal/actions) · [Desarrollo](CONTRIBUTING.md)
 
@@ -32,9 +32,9 @@ El primer inicio requiere internet para preparar Node.js y llama.cpp. Si la bibl
 | Encontrar una variante GGUF | Abre el [catálogo](docs/GUIA.md#catálogo-gguf) y pulsa **Calcular RAM** para estimar el contexto antes de descargar. |
 | Comparar respuestas locales | En [Boreal Arena](docs/GUIA.md#boreal-arena), prueba dos GGUF con la misma pregunta y compara sus tiempos. |
 | Comparar modelos antes de descargar | Abre [Boreal Advisor](docs/GUIA.md#boreal-advisor), elige una tarea y pulsa **Explorar con llmfit**. |
-| Usar un modelo propio | Copia el GGUF en `modelos/` y [selecciónalo en la biblioteca](docs/GUIA.md#añadir-y-cambiar-modelos). Loyal 6GB requiere un motor parcheado. |
+| Usar un modelo propio | Copia el GGUF en `modelos/` y [selecciónalo en la biblioteca](docs/GUIA.md#añadir-y-cambiar-modelos). Para Loyal 6GB, pulsa **Preparar motor Loyal** si aún no está instalado. |
 | Acelerar el chat local | Abre [Motor local · CPU y GPU](docs/GUIA.md#motor-local-y-aceleración), instala un motor opcional y pulsa **Aplicar motor**. |
-| Elegir un modelo para tu equipo | Consulta la [estimación de RAM](docs/GUIA.md#qué-modelo-elegir) y [prueba el rendimiento de la CPU](docs/GUIA.md#optimizar-la-cpu). |
+| Elegir un modelo para tu equipo | Consulta la [estimación de RAM](docs/GUIA.md#qué-modelo-elegir) y las recomendaciones de contexto y cuantización de Advisor. |
 | Conectar otra aplicación | Usa la [API local](docs/GUIA.md#api-local) en `http://127.0.0.1:18081/v1`. Solo hay un modelo local activo a la vez. |
 | Consultar un proveedor remoto | En [En línea](docs/GUIA.md#modelos-en-línea), elige entre ocho proveedores, incluido NVIDIA Nemotron. Revisa la [compatibilidad de fotos y PDF](docs/GUIA.md#adjuntar-documentos-y-fotos). |
 

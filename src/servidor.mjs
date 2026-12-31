@@ -6,6 +6,8 @@ import { compare, readMatch } from './arena.mjs'
 import { localMetadata, remoteMetadata, plan, variants } from './ajuste.mjs'
 import catalog from './catalogo/modelos.json' with { type: 'json' }
 import { analyze, processMemory } from './recomendador.mjs'
+import { measurementFile, recordMeasurement } from './mediciones.mjs'
+import { loyalStatus, loyalExecutable, prepareLoyal } from './loyal.mjs'
 import { nvidia } from './nvidia.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
@@ -61,12 +63,9 @@ const library = () =>
           ...m,
           id: 'loyal',
           name: 'Loyal 6GB',
-          issue:
-            !process.env.BOREAL_SERVER &&
-            (fs.existsSync(path.join(engine, 'boreal-stock.txt')) ||
-              fs.existsSync(path.join(engine, 'nexora-stock.txt')))
-              ? 'Loyal necesita el motor parcheado. Consulta README.md.'
-              : m.issue,
+          issue: m.issue || (!process.env.BOREAL_SERVER && !loyalStatus().ready
+            ? 'Loyal necesita su motor CPU específico.' : ''),
+          loyalSetup: !m.issue && !process.env.BOREAL_SERVER && !loyalStatus().ready,
         }
       : m,
   )
@@ -74,6 +73,13 @@ let tuning = null,
   controller = null,
   profile = null
 let speed = null
+let measurementRevision = 0
+const measurementBackend = (model) => effective
+  ? effective.kind + ':' + JSON.stringify([effective.device?.name || '',
+      effective.kind === 'cpu'
+        ? (model ? readProfile(profileFile(data, model, exe))?.threads ?? 0 : 0)
+        : preferred.layers])
+  : 'cpu:unknown'
 async function readSpeed() {
   const engine = worker
   try {
@@ -107,7 +113,7 @@ async function start(m, trial) {
   effective = null
   let offload = null
   effective = await gpu.runPreferred(config, detect, async (kind, device, args) => {
-    const file = device ? gpu.executableFor(kind) : exe
+    const file = m.id === 'loyal' && !external ? loyalExecutable : device ? gpu.executableFor(kind) : exe
     try {
       offload = await launch(m, trial, file, args, !!device)
     } catch (e) {
@@ -466,6 +472,7 @@ const app = http.createServer(async (req, res) => {
       if (action === 'estado')
         return json(res, {
           app: 'Boreal', comparing,
+          loyal: loyalStatus(),
           profile,
           motor: { preferred, effective: active ? effective : null, external, installing, installNote,
             packages: gpu.available(), detected },
@@ -476,6 +483,7 @@ const app = http.createServer(async (req, res) => {
           downloads: downloads.list(),
           hardware: hardware(),
           speed,
+          measurementRevision,
           contextSize,
           contextSizes: CONTEXT_SIZES,
           contextLocked,
@@ -483,6 +491,22 @@ const app = http.createServer(async (req, res) => {
           models: library().map(({ file, ...m }) => m),
         })
       assert(headers['x-estudio'] === '1', 'Solicitud inválida')
+      if (action === 'preparar-loyal') {
+        assert(method === 'POST', 'Método inválido.')
+        void prepareLoyal()
+        return json(res, loyalStatus())
+      }
+      if (action === 'medicion') {
+        assert(method === 'POST' && active && !loading && !tuning &&
+          q.get('model') === active && Number(q.get('ctx')) === contextSize,
+          'El modelo o contexto cambió.')
+        const m = library().find(x => x.id === active && !x.issue)
+        assert(m, 'Modelo no disponible.')
+        const result = recordMeasurement(measurementFile(data, m, contextSize, measurementBackend(m)),
+          Number(q.get('rate')))
+        measurementRevision++
+        return json(res, result)
+      }
       if (action === 'historial') {
         const { openHistory, historyRequest } = await import('./historial.mjs')
         historyStore ??= openHistory(path.join(data, 'chats.sqlite'))
@@ -494,7 +518,7 @@ const app = http.createServer(async (req, res) => {
         assert(!loading && !tuning, 'Espera a que termine la carga o el ajuste.')
         const engine = worker
         if (!analysis)
-          analysis = analyze(library(), active, engine?.pid, data, exe, contextSize).finally(() => {
+          analysis = analyze(library(), active, engine?.pid, data, exe, contextSize, measurementBackend).finally(() => {
             analysis = null
           })
         const report = await analysis
@@ -637,7 +661,7 @@ app.on('error', async (e) => {
   process.exitCode = 1
 })
 app.listen(port, host, () => {
-  console.log('BOREAL 0.8.5 Final · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
+  console.log('BOREAL 0.9.0 · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
   const models = library().filter((m) => !m.issue),
     saved = fs.existsSync(last) && fs.readFileSync(last, 'utf8')
   const id = models.find((x) => x.id === saved)?.id || models[0]?.id

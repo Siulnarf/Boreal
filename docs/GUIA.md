@@ -4,7 +4,7 @@
 
 **Descarga modelos GGUF, conversa con ellos y compara su rendimiento en tu PC.** Boreal administra un motor de [llama.cpp](https://github.com/ggml-org/llama.cpp) desde el navegador. La pestaña **En línea** ofrece un chat opcional con proveedores externos. El chat local y la API conservan la misma dirección aunque cambies de modelo.
 
-**Windows 10/11 x64 · Linux x64 y ARM64 · CPU, CUDA y Vulkan · Versión 0.8.5 Final**
+**Windows 10/11 x64 · Linux x64 y ARM64 · CPU, CUDA y Vulkan · Versión 0.9.0**
 
 [Windows](#instalación-en-windows) · [Linux](#instalación-en-linux) · [Primer chat](#primer-chat) · [Recomendaciones](#qué-modelo-elegir) · [Modelos](#añadir-y-cambiar-modelos) · [En línea](#modelos-en-línea) · [Adjuntos](#adjuntar-documentos-y-fotos) · [Rendimiento](#optimizar-la-cpu) · [API](#api-local) · [Ayuda](#solución-de-problemas)
 
@@ -71,8 +71,10 @@ BOREAL_PORT=18185 BOREAL_CTX=4096 bash Boreal.sh
 2. Abre **Chat local configurable** en el panel. En **Ajustes de respuesta** puedes editar el mensaje de sistema y la temperatura (de 0 a 2).
 3. Escribe «¿Qué es SSH?» y pulsa **Enviar**. El perfil inicial pide respuestas breves y claras en español, con temperatura 0,3, penalización por repetición 1,1 y hasta 300 tokens por respuesta.
 4. La respuesta aparece mientras se genera. Al terminar verás el tiempo hasta el primer texto, la duración y, cuando el motor lo indique, los tokens por segundo. Puedes copiar bloques de código y leer listas, encabezados y negritas en Markdown básico.
-5. **Regenerar** repite la última pregunta. Si detienes esa generación, se conserva la respuesta anterior. **Editar última pregunta** mueve el último mensaje al borrador y retira esa respuesta del historial actual.
+5. **Regenerar** repite la última pregunta. **Editar última pregunta** mueve el último mensaje al borrador y retira esa respuesta del historial actual.
 6. Pulsa **Nuevo chat** al cambiar de tema. Se limpia la conversación y se conservan los ajustes de la pestaña. Recargar o cambiar de modelo limpia la sesión temporal.
+
+Si el motor alcanza el límite de 300 tokens o se interrumpe después de enviar texto, Boreal conserva la respuesta parcial. Pulsa **Continuar respuesta** para solicitar el resto o **Descartar respuesta parcial** para recuperar la pregunta. La continuación puede repetir parte del texto. Los turnos parciales no se guardan en el historial hasta completarse.
 
 ### Historial local y exportación
 
@@ -96,11 +98,13 @@ En **En mi equipo → Recomendado para tu equipo**, el análisis se ejecuta en t
 
 | Prioridad | Cómo se decide |
 | --- | --- |
-| Conversación | Propone una variante de Qwen2.5 Instruct Q4_K_M entre 0.5B, 1.5B y 3B. |
-| Programación | Propone Qwen2.5 Coder Instruct Q4_K_M en esos tamaños o 7B si hay recursos suficientes. |
-| Rapidez | Prioriza el mayor rendimiento medido con **Optimizar** entre los modelos locales utilizables. Sin mediciones propone una opción ligera. |
+| Conversación | Prioriza un instructivo local reconocido por su nombre. Como alternativa propone Qwen2.5 Instruct Q4_K_M según los recursos. |
+| Programación | Prioriza un modelo Coder instructivo local o propone Qwen2.5 Coder según los recursos. |
+| Rapidez | Prioriza velocidades medidas en el chat o con **Optimizar**. Sin mediciones propone una opción ligera. |
 
-La sugerencia muestra el tamaño del archivo y un presupuesto de RAM. Si el modelo ya está instalado, puedes activarlo. Si falta, **Descargar** pide confirmación y verifica la descarga desde Hugging Face. El análisis no descarga modelos, no cambia el que está activo y no transmite datos del equipo a terceros.
+La sugerencia muestra el presupuesto de RAM, la cuantización y el contexto recomendado. Cuando hay variantes locales del mismo nombre, Advisor puede mostrar cuantizaciones alternativas. Si recomienda reducir el contexto, cámbialo en los ajustes del motor antes de activar el modelo. Si el modelo ya está instalado, puedes activarlo. Si falta, **Descargar** pide confirmación y verifica la descarga desde Hugging Face. El análisis no descarga modelos ni cambia el que está activo.
+
+Las velocidades del chat se guardan localmente como las últimas nueve muestras por modelo, contexto y motor. Advisor muestra su mediana. Si no hay muestras, puede usar la prueba CPU de **Optimizar**. Las cargas de trabajo son distintas y las velocidades sirven como orientación. Los nombres de archivo se usan para inferir la tarea y la cuantización. Comprueba la ficha del modelo para confirmar su contenido.
 
 **Cómo se estima la memoria.** Se toma la RAM libre y se añade, si está disponible, el 80 % del menor valor entre la memoria residente del motor local y el tamaño del modelo activo. Esa parte podría liberarse al cambiar de modelo. Se reserva para otras tareas el mayor valor entre 1 GiB y el 15 % de la RAM total. Se calcula la necesidad del nuevo modelo como 1,25 veces su archivo más 0,75 GiB. Por cada 4096 tokens de contexto por encima de los primeros 4096 se suman 0,25 GiB. Si el sistema no permite consultar la memoria residente del proceso, se usa solo la RAM libre. El cálculo puede variar con el contexto, la arquitectura y la carga del equipo.
 
@@ -170,7 +174,7 @@ Pulsa **Abrir carpeta** y copia un archivo de texto generativo `.gguf` v2 o v3 d
 
 La comprobación local revisa el encabezado y la estabilidad del tamaño. No garantiza que el modelo esté completo o que su arquitectura sea compatible. Usa fuentes de confianza.
 
-> **Loyal 6GB requiere un motor especial.** El instalador público utiliza llama.cpp estándar. Boreal bloquea la carga de `loyal-6gb.gguf` con ese paquete. Para usarlo, sigue las [instrucciones de LoyalAI](https://huggingface.co/LoyalAI/loyal-6gb#quick-start) y apunta BOREAL_SERVER al ejecutable parcheado. Conserva el nombre original del GGUF. Una instalación que ya contenga el motor parcheado lo conserva.
+> **Loyal 6GB requiere un motor especial.** Conserva el nombre `loyal-6gb.gguf`. En **Mis modelos**, pulsa **Preparar motor Loyal** y confirma. Boreal descarga el código de llama.cpp y el parche oficial, compila un motor CPU separado y luego habilita **Activar**. Se requieren Git, CMake y un compilador C++ (en Windows, Visual Studio Build Tools con desarrollo de escritorio para C++). La compilación puede tardar varios minutos y necesita internet y espacio en disco. Consulta `runtime/loyal-build.log` si falla. El motor habitual permanece disponible para los demás modelos. Consulta las [instrucciones de LoyalAI](https://huggingface.co/LoyalAI/loyal-6gb#quick-start).
 
 ## Modelos en línea
 

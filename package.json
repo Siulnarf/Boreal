@@ -1,6 +1,6 @@
 {
   "name": "boreal-local",
-  "version": "0.8.5",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node src/servidor.mjs",
-    "test": "node --test tests/boreal.test.mjs tests/descargas.test.mjs tests/motores.test.mjs"
+    "test": "node --test tests/boreal.test.mjs tests/descargas.test.mjs tests/motores.test.mjs tests/chat.test.mjs tests/advisor.test.mjs"
   },
   "license": "MIT"
 }

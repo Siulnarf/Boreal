@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Boreal 0.8.5 Final · Modelos</title>
+  <title>Boreal 0.9.0 · Modelos</title>
   <style>
     * {
       box-sizing: border-box;
@@ -815,6 +815,7 @@
         <summary>Chat local configurable</summary>
         <small>Chat temporal · Solo se guarda en este equipo si pulsas Guardar copia. Al cambiar de modelo o recargar se limpia la conversación.</small>
         <small id="chatAvailability">Activa un modelo para conversar.</small>
+        <small id="chatActiveModel" role="status">Sin modelo disponible para conversar.</small>
         <details class="generation">
           <summary>Historial local y exportación</summary>
           <small>Las copias se guardan sin cifrar en datos/chats.sqlite. Cualquier persona con acceso al gestor puede consultarlas.</small>
@@ -842,6 +843,8 @@
         <div id="localControls">
           <button id="localSend" disabled>Enviar</button>
           <button id="localCancel" class="soft" hidden>Detener</button>
+          <button id="continueChat" class="soft" hidden>Continuar respuesta</button>
+          <button id="discardPartial" class="soft" hidden>Descartar respuesta parcial</button>
           <button id="retryChat" class="soft" disabled>Regenerar</button>
           <button id="editChat" class="soft" disabled>Editar última pregunta</button>
           <button id="localReset" class="soft">Nuevo chat</button>
@@ -913,8 +916,9 @@
               orientación, no una garantía.
             </p>
             <p>
-              Conversación y programación comparan variantes Qwen2.5 Q4_K_M según los hilos disponibles,
-              la memoria y el disco. Rapidez prioriza mediciones de Optimizar. La prueba no mide calidad.
+              Se priorizan modelos instructivos locales reconocibles por su nombre. Como alternativa se
+              sugieren variantes Qwen2.5 Q4_K_M según los hilos, la memoria y el disco. Rapidez usa
+              mediciones de chat o de la prueba CPU. Las cargas pueden variar y la prueba no mide calidad.
               Esta estimación usa la RAM del sistema y no suma la VRAM.
             </p>
           </details>
@@ -1030,7 +1034,7 @@
         <div id="results"></div>
       </section>
       <footer>
-        <strong>Boreal 0.8.5 Final</strong><br />
+        <strong>Boreal 0.9.0</strong><br />
         La proporción compara el archivo con la RAM total. El motor, el contexto y otros programas
         también necesitan memoria.<br />El rendimiento varía según el procesador, la memoria y el modelo.
         Consulta el motor activo en el panel superior.
@@ -1381,7 +1385,8 @@
       report = null,
       analysisKey = '',
       analyzing = false
-    const fingerprint = (s) => JSON.stringify([s.active, s.models, s.profile?.rate, s.contextSize])
+    const fingerprint = (s) => JSON.stringify([s.active, s.models, s.profile?.rate, s.contextSize,
+      s.motor?.effective, s.measurementRevision])
     function drawAdvice() {
       const r = report?.choices[goal],
         m = r?.pick
@@ -1428,8 +1433,10 @@
         ' · ' +
         size(m.size) +
         ' · ' +
-        (m.rate ? m.rate.toFixed(2) + ' tokens/s medidos' : 'Velocidad sin medir')
+        (m.rate ? m.rate.toFixed(2) + ' tok/s · ' +
+          (m.rateSource === 'chat' ? 'mediana de chat (' + m.measurementCount + ')' : 'prueba CPU') : 'Velocidad sin medir')
       const reasons = {
+        installed: 'Ya tienes un modelo instructivo adecuado según su nombre y el presupuesto de memoria. Comprueba su calidad con tus preguntas.',
         chat: 'Para conversar en español, esta es la variante general más grande de la selección que cabe en el presupuesto estimado para tu CPU.',
         code: 'Para escribir y revisar código, esta es la mayor variante Coder de la selección que se ajusta al equipo.',
         speed:
@@ -1441,6 +1448,15 @@
         smallest: 'Es el archivo local más pequeño disponible. Usa Optimizar para medir su velocidad.',
       }
       $('pickReason').textContent = reasons[r.reason]
+      if (m.quant) $('pickReason').textContent += ' Cuantización: ' + m.quant + '.'
+      if (m.context?.recommended) $('pickReason').textContent +=
+        ' Contexto sugerido: ' + m.context.recommended.toLocaleString('es') + ' tokens.' +
+        (m.context.recommended < report.ctx ? ' Reduce el contexto antes de activarlo.' : '')
+      else if (m.context) $('pickReason').textContent +=
+        ' No hay un contexto predefinido dentro del presupuesto estimado.'
+      if (m.alternatives?.length) $('pickReason').textContent +=
+        ' Otras cuantizaciones locales que caben según la estimación: ' +
+        m.alternatives.map(a => a.quant).join(', ') + '.'
       if (
         (goal === 'chat' || goal === 'code') &&
         !m.installed &&
@@ -1641,21 +1657,28 @@
         $('chat').setAttribute('aria-disabled', String(!active || s.comparing))
         if (active && !s.comparing) $('chat').href = '/'
         else $('chat').removeAttribute('href')
-        const sig = JSON.stringify([models, active, loading, busy, s.contextSize, s.comparing, !!s.tuning, s.downloads?.map(d => d.id)])
+        const sig = JSON.stringify([models, active, loading, busy, s.contextSize, s.comparing, !!s.tuning,
+          s.loyal, s.downloads?.map(d => d.id)])
         if (signature !== sig) {
           signature = sig
           $('models').replaceChildren(
             ...models.map((m) => {
               const b =
-                m.id === active
+                m.loyalSetup
+                  ? button(s.loyal?.building ? 'Preparando…' : 'Preparar motor Loyal', async () => {
+                      if (!confirm('Se descargará y compilará el motor CPU de Loyal. Requiere Git, CMake y C++ y puede tardar varios minutos. ¿Continuar?')) return
+                      await api('preparar-loyal', {}, true)
+                      await refresh()
+                    })
+                  : m.id === active
                   ? el('span', 'En uso', 'green')
                   : button(loading === m.id ? 'Cargando…' : 'Activar', async () => {
                       warn('')
                       await api('activar', { name: m.id }, true)
                       await refresh()
                     })
-              b.disabled = !!loading || !!m.issue || s.comparing
-              const item = row(m.name, m.issue || 'GGUF · ' + footprint(m.size), b, true)
+              b.disabled = !!loading || (m.loyalSetup ? !!s.loyal?.building : !!m.issue) || s.comparing
+              const item = row(m.name, (m.loyalSetup && s.loyal?.message) || m.issue || 'GGUF · ' + footprint(m.size), b, true)
               return m.issue ? item : hybrid.memory(item, m.id)
             }),
           )

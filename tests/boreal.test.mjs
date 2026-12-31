@@ -456,7 +456,7 @@ test('NVIDIA admite solo un sistema inicial y valida la temperatura', async t =>
   assert.equal(sent.temperature, 0.3)
 })
 
-import { streamAnswer } from '../web/chat.mjs'
+import { streamAnswer, chatError } from '../web/chat.mjs'
 import { openHistory, historyRequest } from '../src/historial.mjs'
 
 test('Smart Chat procesa SSE dividido incluso entre bytes UTF-8 y mide velocidad', async () => {
@@ -478,6 +478,22 @@ test('Smart Chat procesa SSE dividido incluso entre bytes UTF-8 y mide velocidad
 test('Un flujo incompleto o vacío no se agrega al historial', async () => {
   for (const body of ['data: {"choices":[{"delta":{"content":"hola"}}]}\n', 'data: [DONE]\n'])
     await assert.rejects(streamAnswer(new Response(body).body, () => {}))
+})
+
+test('El límite de generación se distingue de una respuesta completa', async () => {
+  const body = 'data: {"choices":[{"delta":{"content":"Inicio"},"finish_reason":null}]}\n\n' +
+    'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\ndata: [DONE]\n\n'
+  const tokens = []
+  const result = await streamAnswer(new Response(body).body, t => tokens.push(t))
+  assert.equal(result.finishReason, 'length')
+  assert.equal(result.text, 'Inicio')
+  assert.deepEqual(tokens, ['Inicio'])
+})
+
+test('Los errores de contexto y disponibilidad ofrecen acciones distintas', () => {
+  assert.match(chatError(400, 'n_ctx exceeded'), /contexto/)
+  assert.match(chatError(503), /no está disponible/)
+  assert.match(chatError(500), /memoria/)
 })
 
 test('Historial separa modelos y conserva solo turnos completos sin datos adicionales', async () => {

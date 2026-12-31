@@ -1,5 +1,21 @@
 # Cambios en Boreal
 
+## 0.9.0 · Advisor inteligente
+
+- Corrección de Loyal 6GB: preparación opcional de un motor CPU parcheado separado del motor estándar.
+
+- Prioriza modelos instructivos locales según la tarea y la memoria estimada.
+- Guarda velocidades observadas del chat por modelo, contexto y motor, y muestra la mediana.
+- Sugiere contexto y muestra cuantizaciones locales alternativas cuando existen.
+- Distingue mediciones de chat, pruebas CPU y recomendaciones sin medir.
+
+## 0.8.6
+
+- El chat avisa cuando el motor alcanza el límite de generación.
+- Las respuestas interrumpidas conservan el texto recibido y permiten continuar o descartarlo.
+- Los turnos parciales quedan fuera del historial guardado hasta completar la respuesta.
+- El chat muestra el modelo activo y explica los errores de contexto y disponibilidad.
+
 ## 0.8.5 · Final
 
 - El panel identifica los auxiliares MTP de Gemma y evita cargarlos como modelos de chat, incluso si se renombra un archivo con arquitectura `gemma4-assistant`. El explorador excluye los archivos con prefijo MTP.

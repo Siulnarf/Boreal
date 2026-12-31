@@ -1,7 +1,16 @@
 import { chatRequest } from './adjuntos.mjs'
 
+export function chatError(status, detail = '') {
+  if (/context|n_ctx|tokens exceed/i.test(detail))
+    return 'El historial supera el contexto del modelo. Inicia un chat nuevo o aumenta el contexto si tienes memoria.'
+  if (status === 503) return 'El modelo no está disponible. Comprueba que esté cargado y vuelve a intentar.'
+  if (status === 429) return 'El motor está ocupado. Espera un momento y vuelve a intentar.'
+  if (status >= 500) return 'El motor falló al generar la respuesta. Comprueba el modelo y la memoria disponible.'
+  return 'El motor rechazó la consulta. Revisa el modelo o inicia un chat nuevo.'
+}
+
 export async function streamAnswer(body, emit) {
-  let buffer = '', rate, text = ''
+  let buffer = '', rate, text = '', finishReason
   for await (const chunk of body.pipeThrough(new TextDecoderStream())) {
     buffer += chunk
     const lines = buffer.split('\n')
@@ -11,11 +20,12 @@ export async function streamAnswer(body, emit) {
       const data = line.slice(5).trim()
       if (data === '[DONE]') {
         if (!text.trim()) throw Error('Respuesta vacía. Prueba otra pregunta.')
-        return { text, rate }
+        return { text, rate, ...(finishReason && { finishReason }) }
       }
       if (!data) continue
       const event = JSON.parse(data)
       if (event.error) throw Error('El motor interrumpió la respuesta.')
+      if (event.choices?.[0]?.finish_reason) finishReason = event.choices[0].finish_reason
       const token = event.choices?.[0]?.delta?.content
       if (typeof token === 'string' && token) {
         text += token
@@ -89,7 +99,7 @@ export function markdown(box, text) {
 export function setupChat($, settingsFor) {
   const draft = $('localDraft'), log = $('localLog'), notice = $('localNotice')
   const picker = $('savedChats')
-  let model = '', history = [], task, ready = false, busy = false
+  let model = '', context, history = [], task, pending, ready = false, busy = false
   function bubble(role, text) {
     const card = node('article'), content = node('div', text)
     card.append(node('strong', role === 'user' ? 'Tú' : 'Boreal'), content)
@@ -106,26 +116,39 @@ export function setupChat($, settingsFor) {
   }
   function controls() {
     const locked = !!task || busy
-    $('localSend').disabled = !ready || locked || !draft.value.trim()
+    $('localSend').disabled = !ready || locked || !!pending || !draft.value.trim()
     $('localCancel').hidden = !task
+    $('continueChat').hidden = $('discardPartial').hidden = !pending
+    $('continueChat').disabled = !ready || locked
+    $('discardPartial').disabled = locked
     for (const field of [draft, $('localSystem'), $('localTemp'), picker, $('localReset'), $('historyList')])
       field.disabled = locked
     for (const id of ['saveChat','exportChat','retryChat','editChat'])
-      $(id).disabled = locked || !history.length
+      $(id).disabled = locked || !!pending || !history.length
     $('retryChat').disabled ||= !ready || !!draft.value
     $('loadChat').disabled = $('deleteChat').disabled = locked || !picker.value
   }
   function reset() {
     history = []
+    pending = null
     draft.value = notice.textContent = ''
     draw()
     controls()
   }
   function discard() {
-    return !(history.length || draft.value) || confirm('¿Reemplazar la conversación actual? Los cambios sin guardar se perderán.')
+    return !(history.length || draft.value || pending) || confirm('¿Reemplazar la conversación actual? Los cambios sin guardar se perderán.')
   }
   $('localReset').onclick = () => { if (discard()) reset() }
   $('localCancel').onclick = () => task?.abort()
+  $('discardPartial').onclick = () => {
+    if (!pending) return
+    if (pending.previous) history = pending.previous
+    else draft.value = pending.prompt
+    pending = null
+    notice.textContent = 'Respuesta parcial descartada.'
+    draw()
+    controls()
+  }
   draft.oninput = picker.onchange = controls
   $('editChat').onclick = () => {
     if (draft.value && !confirm('¿Reemplazar el borrador?')) return
@@ -135,52 +158,92 @@ export function setupChat($, settingsFor) {
     controls()
     draft.focus()
   }
-  async function send(retry) {
+  async function send(mode = 'send') {
     const settings = settingsFor('local')
     if (!settings || !ready || task || busy) return
-    const prompt = retry ? history.at(-2).content : draft.value.trim()
+    const continuing = mode === 'continue'
+    const retry = mode === 'retry'
+    if (continuing ? !pending : !!pending) return
+    const prompt = continuing ? pending.prompt : retry ? history.at(-2)?.content : draft.value.trim()
     if (!prompt) return
-    const prior = retry ? history.slice(0,-2) : history
+    const prior = continuing ? pending.prior : retry ? history.slice(0,-2) : history
+    let partial = continuing ? pending.text : ''
+    const previous = continuing ? pending.previous : retry ? history : null
+    if (retry) history = prior
+    pending = null
     const current = task = new AbortController()
+    const measuredModel = model, measuredContext = context
     controls()
     notice.textContent = 'Generando en tu equipo…'
     if (retry) log.lastElementChild.remove()
-    else bubble('user', prompt)
-    const answer = bubble('assistant', '')
+    if (!continuing && !retry) bubble('user', prompt)
+    const target = continuing ? log.lastElementChild.lastElementChild : bubble('assistant', '')
     log.scrollTop = log.scrollHeight
     const start = performance.now()
     let first
     try {
       const { url, body } = chatRequest('Local', { url: '/v1' }, model, prior, prompt, null, {}, settings)
+      if (continuing) body.messages.push(
+        { role:'assistant', content:partial },
+        { role:'user', content:'Continúa desde donde te quedaste, sin repetir el texto anterior.' },
+      )
       const response = await fetch(url, {
         method:'POST', headers:{'Content-Type':'application/json'}, signal:current.signal,
         body:JSON.stringify({ ...body, stream:true, repeat_penalty:1.1, max_tokens:300 }),
       })
-      if (!response.ok) throw Error('El motor rechazó la consulta. Revisa el modelo o inicia un chat nuevo.')
+      if (!response.ok) {
+        const detail = await response.text()
+        throw Error(chatError(response.status, detail))
+      }
       const result = await streamAnswer(response.body, token => {
         if (first === undefined) first = ((performance.now() - start) / 1000).toFixed(2)
         const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 80
-        answer.append(token)
+        partial += token
+        target.append(token)
         if (follow) log.scrollTop = log.scrollHeight
       })
       if (task !== current) return
-      history = [...prior, {role:'user',content:prompt}, {role:'assistant',content:result.text}]
+      if (result.rate && measuredContext) {
+        const q = new URLSearchParams({ model:measuredModel, ctx:String(measuredContext), rate:String(result.rate) })
+        void fetch('/gestor/medicion?' + q, { method:'POST', headers:{'X-Estudio':'1'} }).catch(() => {})
+      }
+      if (result.finishReason === 'length') {
+        pending = { prior, prompt, text:partial, previous }
+        draft.value = ''
+        markdown(target, partial)
+        notice.textContent = 'Respuesta incompleta por el límite de tokens. Puedes continuarla.'
+        return
+      }
+      history = [...prior, {role:'user',content:prompt}, {role:'assistant',content:partial}]
       draft.value = ''
-      markdown(answer, result.text)
+      markdown(target, partial)
       notice.textContent = 'Primer texto en ' + first + ' s · Total ' +
         ((performance.now() - start) / 1000).toFixed(2) + ' s' +
         (result.rate ? ' · ' + result.rate.toFixed(1) + ' tok/s' : '')
     } catch (e) {
       if (task === current) {
-        draw()
-        notice.textContent = current.signal.aborted ? 'Respuesta detenida.' : e.message
+        if (partial.trim()) {
+          pending = { prior, prompt, text:partial, previous }
+          draft.value = ''
+          markdown(target, partial)
+          notice.textContent = current.signal.aborted ? 'Respuesta detenida. Puedes continuarla.' :
+            'Respuesta interrumpida. Puedes continuarla.'
+        } else {
+          if (previous) history = previous
+          draw()
+          if (!previous) draft.value = prompt
+          notice.textContent = current.signal.aborted ? 'Respuesta detenida.' :
+            (e.message === 'Se perdió la conexión antes de completar la respuesta.' ? e.message :
+              'No se pudo completar la consulta. ' + e.message)
+        }
       }
     } finally {
       if (task === current) { task = null; controls() }
     }
   }
-  $('localSend').onclick = () => send(false)
-  $('retryChat').onclick = () => send(true)
+  $('localSend').onclick = () => send()
+  $('retryChat').onclick = () => send('retry')
+  $('continueChat').onclick = () => send('continue')
   $('exportChat').onclick = () => {
     const link = node('a')
     link.href = URL.createObjectURL(new Blob([JSON.stringify({model,messages:history},null,2)], {type:'application/json'}))
@@ -211,6 +274,7 @@ export function setupChat($, settingsFor) {
           ...data.map(item => new Option(new Date(item.saved).toLocaleString() + ' · ' + item.title, item.id)))
       } else if (action === 'load') {
         history = data
+        pending = null
         draft.value = ''
         draw()
       } else picker.replaceChildren(new Option('Pulsa Ver historial para actualizar',''))
@@ -224,6 +288,7 @@ export function setupChat($, settingsFor) {
   $('loadChat').onclick = () => storage('load')
   $('deleteChat').onclick = () => storage('delete')
   return s => {
+    context = s.contextSize
     ready = !!s.active && !s.loading && !s.tuning && !s.comparing
     if (ready && model !== s.active) {
       task?.abort()
@@ -233,6 +298,7 @@ export function setupChat($, settingsFor) {
       picker.replaceChildren(new Option('Pulsa Ver historial',''))
     }
     $('chatAvailability').hidden = ready
+    $('chatActiveModel').textContent = ready ? 'Modelo activo: ' + s.active : 'Sin modelo disponible para conversar.'
     controls()
   }
 }
