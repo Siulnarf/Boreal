@@ -41,12 +41,17 @@ h2{font-size:clamp(32px,4vw,50px)}
 h3{font-size:23px;letter-spacing:-.02em}
 code{color:#a7edff}
 .guide{color:#7cf2d7;text-decoration:underline}
+#movil p{max-width:78ch}
+#movil figure{width:min(100%,305px);margin-inline:auto}
+#movil img{height:auto;border:1px solid #ffffff26}
+#movil figcaption{font-size:16px}
+#movil .steps{margin-bottom:30px}
 @media(max-width:850px){.hero,.steps{grid-template-columns:1fr;gap:28px}.hero,section{padding:40px 0}nav{gap:14px}.steps p{margin:12px 0}.actions{gap:16px}header{gap:12px}}
 </style>
 </head>
 <body>
 <header><a class="brand" href="./"><img src="assets/boreal.svg" alt="" width="44" height="44">BOREAL</a>
-<nav><a href="#inicio">Instalación</a><a href="https://github.com/Siulnarf/Boreal/blob/main/docs/QUICKSTART.md" lang="en">English</a><a href="https://github.com/Siulnarf/Boreal">GitHub ↗</a></nav></header>
+<nav><a href="#movil">Chat móvil</a><a href="#inicio">Instalación</a><a href="https://github.com/Siulnarf/Boreal/blob/main/docs/QUICKSTART.md" lang="en">English</a><a href="https://github.com/Siulnarf/Boreal">GitHub ↗</a></nav></header>
 <main>
 <div class="hero">
 <div>
@@ -57,6 +62,17 @@ code{color:#a7edff}
 </div>
 <figure><a href="assets/panel.png"><img src="assets/panel.png" width="1080" style="height:auto" alt="Panel de Boreal con un modelo activo y una recomendación según la RAM disponible"></a><figcaption>Interfaz de Boreal con datos de ejemplo</figcaption></figure>
 </div>
+<section id="movil">
+<h2>Boreal 0.9.9 <em>en tu móvil</em></h2>
+<p>Ejecuta el modelo en tu computador y chatea desde el teléfono. Activa el acceso en <strong>En mi equipo → Chat en red local</strong>, escanea el QR y escribe la clave temporal. Usa una red de confianza, ya que HTTP no cifra la conexión.</p>
+<div class="steps">
+<figure><a href="assets/movil-conexion.png"><img loading="lazy" src="assets/movil-conexion.png" width="780" height="1688" alt="Acceso al chat móvil mediante una clave temporal"></a><figcaption>Conecta el teléfono a tu PC</figcaption></figure>
+<figure><a href="assets/movil-chat.png"><img loading="lazy" src="assets/movil-chat.png" width="780" height="1688" alt="Conversación con Llama 3.2 sobre ideas de vídeos para un taller"></a><figcaption>Chatea, adjunta archivos y guarda el historial si lo deseas</figcaption></figure>
+<figure><a href="assets/movil-skills.png"><img loading="lazy" src="assets/movil-skills.png" width="780" height="1688" alt="Skill para optimizar un perfil de TikTok con datos de ejemplo"></a><figcaption>Prepara una auditoría de Instagram o TikTok con tus métricas</figcaption></figure>
+</div>
+<a class="guide" href="https://github.com/Siulnarf/Boreal/releases/tag/v0.9.9">Ver novedades y descargar la versión 0.9.9 →</a>
+<small>Capturas de la interfaz web en vista móvil con datos de ejemplo.</small>
+</section>
 <section id="inicio"><h2>Tu primer chat local</h2>
 <div class="steps">
 <div><h3><em>01</em> &nbsp;Extrae el ZIP</h3><p>Elige una carpeta con permiso de escritura. La primera ejecución necesita internet para descargar Node.js, llama.cpp y un modelo de ejemplo si la biblioteca está vacía.</p></div>

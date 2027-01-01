@@ -2,6 +2,26 @@
 
 # Boreal · Chat y agente de IA local
 
+## Boreal 0.9.9 · Tu propia inteligencia artificial desde el móvil
+
+Convierte tu computador en un servidor de IA y conversa desde el teléfono conectado a la misma red. El modelo se ejecuta en tu PC.
+
+[Descargar 0.9.9 para Windows y Linux](https://github.com/Siulnarf/Boreal/releases/download/v0.9.9/Boreal-0.9.9-Windows-Linux.zip) · [Novedades de la versión](https://github.com/Siulnarf/Boreal/releases/tag/v0.9.9) · [Conectar mi teléfono](docs/GUIA.md#chat-en-red-local)
+
+| Conexión local | Chat en modo oscuro | Skills para redes sociales |
+| :---: | :---: | :---: |
+| [![Acceso al chat con clave temporal](docs/assets/movil-conexion.png)](docs/assets/movil-conexion.png) | [![Chat móvil con ideas para un taller de estampados](docs/assets/movil-chat.png)](docs/assets/movil-chat.png) | [![Preparar una auditoría de TikTok en Skills](docs/assets/movil-skills.png)](docs/assets/movil-skills.png) |
+
+*Capturas de la interfaz web en vista móvil con datos de ejemplo. Pulsa cada imagen para ampliarla.*
+
+- **Acceso por QR.** Escanea el código e introduce la clave temporal. Desde el PC puedes desconectar sesiones y ver quién espera en la cola.
+- **Chat móvil.** Elige el tema, activa el historial opcional y consulta documentos o PDF con texto. Las fotos requieren un modelo con visión.
+- **Instagram y TikTok.** Pega tu biografía y métricas en Skills para preparar dos versiones de la bio, ideas de contenido y una prueba de 14 días. [Ver ejemplo](docs/GUIA.md#auditoría-de-instagram-y-tiktok).
+
+Usa una red privada de confianza. La conexión local usa HTTP sin cifrado.
+
+## En tu computador
+
 Chatea con modelos que se ejecutan en tu PC. En el mismo chat, abre **Agente** para revisar un proyecto, comparar cambios y decidir qué guardar.
 
 En **Agente local** puedes aplicar una skill de texto a los archivos de tu proyecto con los permisos que elijas.
@@ -15,8 +35,6 @@ En **Skills** puedes crear, importar y administrar instrucciones reutilizables. 
 Boreal reúne tu biblioteca GGUF, llama.cpp y el chat en una interfaz web local. Cambia de modelo sin cambiar el puerto de tu API. También puedes usar proveedores en línea desde una pestaña independiente.
 
 **0.9.9** · Windows 10/11 x64 · Linux x64 y ARM64 · llama.cpp con CPU, CUDA o Vulkan
-
-**Optimiza tu perfil de Instagram o TikTok** desde Skills. Pega tu biografía, define el público y el objetivo y prepara una auditoría con dos versiones de la bio, ideas de contenido y una prueba de 14 días. [Ver ejemplo](docs/GUIA.md#auditoría-de-instagram-y-tiktok).
 
 [Descargar ZIP de main](https://github.com/Siulnarf/Boreal/archive/refs/heads/main.zip) · [Guía completa](docs/GUIA.md) · [Pruebas automáticas](https://github.com/Siulnarf/Boreal/actions) · [Desarrollo](CONTRIBUTING.md)
 
