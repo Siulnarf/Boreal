@@ -182,7 +182,17 @@ test('El ejemplo del panel elige solo lectura y envía la tarea al modelo activo
   assert.match(get('agentStatus').textContent,/Sesión finalizada/)
 })
 
-import { normalizeSkill, compatible, parseSkill, markdown, skillPrompt, dtfBrief } from '../web/skills.mjs'
+import { defaults, normalizeSkill, compatible, parseSkill, markdown, skillPrompt, dtfBrief } from '../web/skills.mjs'
+
+test('La auditoría social se puede exportar y usar con un modelo de texto', () => {
+  const skill = defaults.find(s=>s.id==='social')
+  assert.equal(compatible(skill,{name:'modelo local'}),true)
+  const imported = parseSkill(markdown(skill),'SKILL.md')
+  assert.equal(imported.instructions,skill.instructions)
+  const task = agentTask('TikTok, mejorar consultas',imported,'modelo local')
+  assert.match(task,/Instagram/)
+  assert.match(task,/TikTok, mejorar consultas/)
+})
 
 test('Biblioteca conserva los campos de un skill al exportar e importar', () => {
   const skill = {name:'Estampa "Luz"',type:'image',model:'Qwen',instructions:'Conservar color.\nFondo plano.'}

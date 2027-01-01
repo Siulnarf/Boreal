@@ -3,11 +3,11 @@ import http from 'node:http'
 import os from 'node:os'
 import { BlockList, isIPv4 } from 'node:net'
 import { randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { once } from 'node:events'
 
 const files = new Map(['movil.html','movil.mjs','movil.css','skills.mjs','adjuntos.mjs','pdfjs/build/pdf.min.mjs','pdfjs/build/pdf.worker.min.mjs'].map(name =>
-  [name === 'movil.html' ? '/' : '/' + name, readFileSync(new URL('../web/' + name,import.meta.url))]))
+  [name === 'movil.html' ? '/' : '/' + name, new URL('../web/' + name,import.meta.url)]))
 const privateRanges = new BlockList()
 for (const [ip,bits] of [['10.0.0.0',8],['172.16.0.0',12],['192.168.0.0',16]])
   privateRanges.addSubnet(ip,bits)
@@ -97,9 +97,13 @@ export function createLAN({model,generate,vision=async()=>false,interfaces = net
           'http://' + headers.host !== url || (headers.origin && headers.origin !== url) ||
           (headers['sec-fetch-site'] && !['none','same-origin'].includes(headers['sec-fetch-site'])))
         return send(403,{})
-      if (req.method==='GET' && files.has(req.url))
-        return send(200,files.get(req.url),req.url==='/' ? 'text/html; charset=utf-8' :
-          req.url.endsWith('.css') ? 'text/css' : 'text/javascript; charset=utf-8')
+      if (req.method==='GET' && files.has(req.url)) {
+        try {
+          const bytes = await readFile(files.get(req.url))
+          return send(200,bytes,req.url==='/' ? 'text/html; charset=utf-8' :
+            req.url.endsWith('.css') ? 'text/css' : 'text/javascript; charset=utf-8')
+        } catch {return send(503,{error:'Recurso no disponible.'})}
+      }
       if (req.method!=='POST' || !['/modelo','/chat','/ping','/salir'].includes(req.url)) return send(404,{})
       const denied = ()=>send(401,{error:'Clave incorrecta o sesión cerrada.'})
       if (req.url==='/modelo') {

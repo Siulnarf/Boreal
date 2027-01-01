@@ -16,6 +16,8 @@ Boreal reúne tu biblioteca GGUF, llama.cpp y el chat en una interfaz web local.
 
 **0.9.9** · Windows 10/11 x64 · Linux x64 y ARM64 · llama.cpp con CPU, CUDA o Vulkan
 
+**Optimiza tu perfil de Instagram o TikTok** desde Skills. Pega tu biografía, define el público y el objetivo y prepara una auditoría con dos versiones de la bio, ideas de contenido y una prueba de 14 días. [Ver ejemplo](docs/GUIA.md#auditoría-de-instagram-y-tiktok).
+
 [Descargar ZIP de main](https://github.com/Siulnarf/Boreal/archive/refs/heads/main.zip) · [Guía completa](docs/GUIA.md) · [Pruebas automáticas](https://github.com/Siulnarf/Boreal/actions) · [Desarrollo](CONTRIBUTING.md)
 
 ![El recomendador cambia al elegir conversación, programación y rapidez](docs/assets/demo.gif)

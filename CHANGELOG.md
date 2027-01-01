@@ -2,6 +2,8 @@
 
 ## 0.9.9 · Chat multidispositivo
 
+- Skill para auditar perfiles de Instagram y TikTok con datos aportados por el usuario.
+- El chat móvil carga Skills y adjuntos cuando se usan. El servidor lee los recursos PDF solo cuando se solicitan.
 - QR local, sesiones individuales, desconexión desde el gestor y cola de generación.
 - Temas, historial opcional, Skills, documentos, imágenes según el modelo y métricas por respuesta.
 

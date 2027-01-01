@@ -107,6 +107,16 @@ Las entradas incluidas se pueden duplicar. Tus copias se pueden editar, exportar
 | Visión | Requiere que el motor local anuncie visión o que el proveedor admita imágenes. Adjunta la foto en el chat antes de enviar. |
 | Qwen Image u otro generador externo | Selecciona el destino externo, elige una skill de generación, prepara el prompt y cópialo en el generador. Boreal no instala ni ejecuta ese motor. |
 
+### Auditoría de Instagram y TikTok
+
+Abre **Skills → Optimizar perfil · Instagram y TikTok → Usar**. Elige la plataforma, indica el objetivo y pega la biografía, el público, los productos y las métricas que tengas. El modelo trabaja con los textos que compartas. No navega al perfil, inicia sesión ni publica cambios.
+
+Ejemplo para un taller con datos ficticios
+
+> Instagram. Objetivo de aumentar consultas por WhatsApp. Bio actual «SUR · Estampados y regalos». Vendemos poleras personalizadas a equipos deportivos en Santiago. Publicamos vídeos del proceso y fotos de entregas. En los últimos siete días hubo 200 visitas al perfil y 8 clics al enlace.
+
+Pulsa **Preparar tarea**, revisa el texto y elige **Añadir al chat**. Comprueba la respuesta antes de editar tu perfil. En este ejemplo el porcentaje de clics sobre visitas es del 4 %. Un clic no implica una venta. Para comparar las dos bios registra visitas y clics de cada una durante siete días, con una frecuencia de publicación similar.
+
 ### Ejemplo con DTF
 
 1. Con un modelo de texto activo, abre [DTF](http://127.0.0.1:18081/?skills=dtf) en llama.cpp.

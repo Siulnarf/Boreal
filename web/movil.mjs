@@ -1,5 +1,3 @@
-import {prepareFile} from './adjuntos.mjs'
-import {setupSkills} from './skills.mjs'
 const $ = id=>document.getElementById(id)
 let code,model,controller
 let messages = [], vision=false, image, timer, chatId, reading, conversation=[]
@@ -54,14 +52,25 @@ $('erase').onclick=()=>{
     reset()
   }
 }
-const skills=setupSkills($('skillsHost'),{chat:true,local:()=>({name:model,vision}),insert(text){
+let skills
+function insert(text){
   const combined=[$('draft').value,text].filter(Boolean).join('\n\n')
   if(combined.length>16000)throw Error('Reduce el mensaje antes de añadir la tarea.')
   $('draft').value=combined
   $('library').close()
   $('draft').focus()
-}})
-$('skills').onclick=()=>{$('library').showModal();skills()}
+}
+$('skills').onclick=async()=>{
+  $('skills').disabled=true
+  try {
+    const {setupSkills}=await import('./skills.mjs')
+    if ($('chat').hidden) return
+    skills ??= setupSkills($('skillsHost'),{chat:true,local:()=>({name:model,vision}),insert})
+    $('library').showModal()
+    skills()
+  } catch { $('note').textContent='No se pudo abrir Skills. Comprueba la conexión.' }
+  finally { $('skills').disabled=false }
+}
 function drop(){
   reading?.abort()
   reading=null
@@ -83,6 +92,8 @@ $('file').onchange=async()=>{
   const job=reading=new AbortController()
   $('note').textContent='Preparando archivo…'
   try {
+    const {prepareFile}=await import('./adjuntos.mjs')
+    job.signal.throwIfAborted()
     const result=await prepareFile(file,formats(),'LAN',job.signal)
     job.signal.throwIfAborted()
     if(result.kind==='image') {
