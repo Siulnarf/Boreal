@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Boreal 0.9.8 · Chat y agente de IA local</title>
+  <title>Boreal 0.9.9 · Chat y agente de IA local</title>
   <style>
     * {
       box-sizing: border-box;
@@ -873,9 +873,14 @@
           <select id="networkIP"></select>
         </div>
         <div id="networkAccess" hidden>
+          <canvas id="networkQR" aria-label="QR de la dirección del chat"></canvas>
+          <small>Escanea el QR para abrir el chat. La clave se introduce por separado.</small>
           <p>En el teléfono, abre <strong id="networkURL"></strong> y escribe la clave temporal.</p>
           <details><summary>Ver clave de acceso</summary><code id="networkCode" style="font-size:1.2em;letter-spacing:1px"></code></details>
           <small>Mantén el equipo despierto. Al detener el acceso se desconectarán todos los dispositivos.</small>
+          <strong>Sesiones conectadas</strong>
+          <div id="networkDevices"></div>
+          <small>Desconectar cierra esa sesión. Para cambiar la clave, detén y vuelve a activar el acceso.</small>
         </div>
         <p id="networkNote" role="status"></p>
         <button id="networkToggle" disabled>Activar acceso</button>
@@ -1104,7 +1109,7 @@
         <div id="results"></div>
       </section>
       <footer>
-        <strong>Boreal 0.9.8</strong><br />
+        <strong>Boreal 0.9.9</strong><br />
         La proporción compara el archivo con la RAM total. El motor, el contexto y otros programas
         también necesitan memoria.<br />El rendimiento varía según el procesador, la memoria y el modelo.
         Consulta el motor activo en el panel superior.
@@ -1269,13 +1274,31 @@
       return j
     }
     let networkBusy = false, networkOpen = false
-    async function network(action) {
+    async function network(action,id='') {
       if (networkBusy) return
       networkBusy = true
       const button = $('networkToggle'), picker = $('networkIP')
       button.disabled = true
       try {
-        const data = await api('red',{modo:action,ip:picker.value},!!action)
+        const data = await api('red',{modo:action,ip:picker.value,id},!!action)
+        if(data.qr){
+          const c=$('networkQR'), ctx=c.getContext('2d')
+          c.width=c.height=(data.qr.length+8)*5
+          ctx.fillStyle='white'
+          ctx.fillRect(0,0,c.width,c.height)
+          ctx.fillStyle='black'
+          data.qr.forEach((row,y)=>row.forEach((v,x)=>{if(v)ctx.fillRect((x+4)*5,(y+4)*5,5,5)}))
+        }
+        $('networkDevices').replaceChildren(...(data.devices||[]).map(d=>{
+          const row=document.createElement('p'), off=document.createElement('button')
+          row.textContent=d.ip+' · '+d.id.slice(0,4)+' · '+d.state+' '
+          off.className='soft'
+          off.textContent='Desconectar'
+          off.onclick=()=>network('desconectar',d.id)
+          row.append(off)
+          return row
+        }))
+        if(!data.devices?.length) $('networkDevices').textContent='Sin sesiones'
         const ip = picker.value
         picker.replaceChildren(...data.networks.map(n=>new Option(n.name+' · '+n.address+'/'+n.prefix,n.address)))
         if (data.networks.some(n=>n.address===ip)) picker.value = ip
@@ -1299,6 +1322,7 @@
     $('networkRefresh').onclick = () => network('')
     $('networkToggle').onclick = () => network(networkOpen ? 'cerrar' : 'abrir')
     window.addEventListener('focus',()=>network(''))
+    setInterval(()=>{if(!document.hidden && networkOpen && $('networkPanel').open)network('')},5000)
     network('')
     function warn(s) {
       $('alert').hidden = !s

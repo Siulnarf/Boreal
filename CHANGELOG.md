@@ -1,5 +1,10 @@
 # Cambios en Boreal
 
+## 0.9.9 · Chat multidispositivo
+
+- QR local, sesiones individuales, desconexión desde el gestor y cola de generación.
+- Temas, historial opcional, Skills, documentos, imágenes según el modelo y métricas por respuesta.
+
 ## 0.9.8 · Chat en red local
 
 - Chat móvil de texto para el modelo activo, con respuestas progresivas y control para detenerlas.

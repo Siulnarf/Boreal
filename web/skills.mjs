@@ -78,7 +78,7 @@ export function personalSkills() {
   const records = JSON.parse(globalThis.window?.localStorage?.getItem(key) || '[]')
   return records.map(row => ({...normalizeSkill(row),id:row.id}))
 }
-export function setupSkills(host,{remote,insert,chat}) {
+export function setupSkills(host,{remote,insert,chat,local=localTarget}) {
   const ui = host.attachShadow({mode:'open'})
   const $ = id => ui.getElementById(id)
   ui.innerHTML = `
@@ -197,7 +197,7 @@ export function setupSkills(host,{remote,insert,chat}) {
       const index = list.findIndex(i=>i.id === editing)
       if (index < 0) throw Error('El skill fue eliminado en otra pestaña.')
       list[index] = {...skill,id:editing}
-    } else list.unshift({...skill,id:crypto.randomUUID()})
+    } else list.unshift({...skill,id:crypto.randomUUID?.() || crypto.getRandomValues(new Uint32Array(4)).join('-')})
     $('search').value = $('filter').value = ''
   })
   $('import').onclick = () => $('upload').click()
@@ -267,7 +267,7 @@ export function setupSkills(host,{remote,insert,chat}) {
   }
   const getTarget = async () => $('target').value==='image' ? {name:'Qwen Image',image:true} :
     $('target').value==='other' ? {name:$('externalName').value.trim(),image:true} :
-    $('target').value === 'remote' ? remote() : localTarget()
+    $('target').value === 'remote' ? remote() : local()
   async function refresh(id) {
     const ticket = ++generation
     $('externalName').hidden = $('target').value !== 'other'

@@ -14,7 +14,7 @@ En **Skills** puedes crear, importar y administrar instrucciones reutilizables. 
 
 Boreal reúne tu biblioteca GGUF, llama.cpp y el chat en una interfaz web local. Cambia de modelo sin cambiar el puerto de tu API. También puedes usar proveedores en línea desde una pestaña independiente.
 
-**0.9.8** · Windows 10/11 x64 · Linux x64 y ARM64 · llama.cpp con CPU, CUDA o Vulkan
+**0.9.9** · Windows 10/11 x64 · Linux x64 y ARM64 · llama.cpp con CPU, CUDA o Vulkan
 
 [Descargar ZIP de main](https://github.com/Siulnarf/Boreal/archive/refs/heads/main.zip) · [Guía completa](docs/GUIA.md) · [Pruebas automáticas](https://github.com/Siulnarf/Boreal/actions) · [Desarrollo](CONTRIBUTING.md)
 
@@ -28,7 +28,7 @@ Boreal reúne tu biblioteca GGUF, llama.cpp y el chat en una interfaz web local.
 2. En **Windows**, haz doble clic en `Boreal.cmd`. En **Linux**, abre una terminal en la carpeta extraída y ejecuta `bash Boreal.sh`.
 3. Mantén abierta la terminal. Entra en el [panel local](http://127.0.0.1:18081/gestor), carga un modelo y abre el [chat](http://127.0.0.1:18081/).
 
-**Desde el teléfono** abre **En mi equipo → Chat en red local** en el PC, elige la dirección de tu Wi-Fi o Ethernet y pulsa **Activar acceso**. En el teléfono abre la URL mostrada y escribe la clave temporal. Usa solo una red privada de confianza. [Guía del chat móvil](docs/GUIA.md#chat-en-red-local).
+**Desde el teléfono** abre **En mi equipo → Chat en red local** en el PC, elige la dirección de tu Wi-Fi o Ethernet y pulsa **Activar acceso**. En el teléfono escanea el QR o abre la URL mostrada y escribe la clave temporal. Usa solo una red privada de confianza. [Guía del chat móvil](docs/GUIA.md#chat-en-red-local).
 
 El primer inicio requiere internet para preparar Node.js y llama.cpp. Si la biblioteca está vacía, se descarga SmolLM2 para probar el chat. Para omitirlo, ejecuta `.\Boreal.cmd --sin-modelo` o `bash Boreal.sh --sin-modelo` desde una terminal. En los siguientes inicios usa el mismo lanzador. Para cerrar, pulsa Ctrl+C.
 

@@ -13,7 +13,7 @@ test('El chat móvil solo forma turnos de texto y descarta opciones de motor',()
   const valid={role:'user',content:'Hola'}
   assert.deepEqual(chatInput({messages:[{...valid,tools:[{}]}],stream:false}),[valid])
   for(const messages of [[],[{role:'system',content:'x'}],[valid,valid,valid],[{...valid,content:['x']}],
-    [{...valid,content:'a'.repeat(8001)}]])assert.throws(()=>chatInput({messages}))
+    [{...valid,content:'a'.repeat(16001)}]])assert.throws(()=>chatInput({messages}))
 })
 
 const local = {port:0,interfaces:()=>[{address:'127.0.0.1',prefix:32}],model:()=> 'modelo.gguf'}
@@ -32,12 +32,19 @@ test('LAN inicia apagada, exige clave, rechaza otros orígenes y aísla el gesto
   assert.equal((await post('/chat',{}, {...headers,authorization:'Bearer incorrecta'})).status,401)
   assert.equal((await post('/chat',{}, {...headers,origin:'http://otro.test'})).status,403)
   assert.equal((await post('/modelo',{}, {...headers,'x-forwarded-for':'127.0.0.2'})).status,200)
-  const {model}=await (await post('/modelo')).json()
+  const {model,token}=await (await post('/modelo')).json()
+  headers.authorization="Bearer "+token
   const messages=[{role:'user',content:'Hola'}]
   assert.equal((await post('/chat',{model:'otro',messages})).status,409)
   assert.equal((await post('/chat',{model,messages:[]})).status,400)
   const output=await (await post('/chat',{model,messages})).text()
-  assert.deepEqual(output.trim().split('\n').map(line=>JSON.parse(line)),[{text:'Hola'},{done:true}])
+  const events=output.trim().split('\n').map(line=>JSON.parse(line))
+  assert.equal(events[0].text,'Hola')
+  assert.equal(events[1].done,true)
+  assert.ok(events[1].seconds>=0)
+  assert.ok(lan.status().qr.length>=21)
+  lan.disconnect(lan.status().devices.at(-1).id)
+  assert.equal((await post('/ping')).status,401)
   lan.stop()
   assert.equal(lan.status().url,undefined)
   assert.notEqual((await lan.start('127.0.0.1')).code,code)
@@ -53,7 +60,8 @@ test('Cerrar el acceso cancela una generación en curso',async t=>{
   }})
   t.after(()=>lan.stop())
   const {url,code}=await lan.start('127.0.0.1')
-  const response=await fetch(url+'/chat',{method:'POST',headers:{authorization:'Bearer '+code,'content-type':'application/json'},
+  const {token}=await (await fetch(url+'/modelo',{method:'POST',headers:{authorization:'Bearer '+code}})).json()
+  const response=await fetch(url+'/chat',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
     body:JSON.stringify({model:local.model(),messages:[{role:'user',content:'hola'}]})})
   assert.equal(response.status,200)
   lan.stop()
@@ -66,4 +74,40 @@ test('De llama.cpp solo se reenvía el contenido visible',async()=>{
   await readTokens(new Response(input),text=>output.push(text))
   assert.deepEqual(output,['sí'])
   await assert.rejects(readTokens(new Response(''),()=>{}))
+})
+
+test('El chat rechaza imágenes sin visión y solo admite imágenes JPEG integradas',()=>{
+  const body={messages:[{role:'user',content:'Describe'}],image:'data:image/jpeg;base64,/9j/AAAA'}
+  assert.throws(()=>chatInput(body))
+  assert.equal(chatInput(body,true)[0].content[1].image_url.url,body.image)
+  assert.throws(()=>chatInput({...body,image:'http://otro.test'},true))
+})
+
+test('Tres dispositivos esperan en orden y una desconexión retira el turno pendiente',{timeout:8000},async t=>{
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  const calls=[]
+  const lan=createLAN({...local,generate:async(messages,signal,emit)=>{
+    calls.push(messages[0].content)
+    emit('Inicio')
+    await gate
+    return 12.5
+  }})
+  t.after(()=>{release();lan.stop()})
+  const {url,code}=await lan.start('127.0.0.1')
+  const start=async content=>{
+    const {token}=await (await fetch(url+'/modelo',{method:'POST',headers:{authorization:'Bearer '+code}})).json()
+    return fetch(url+'/chat',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
+      body:JSON.stringify({model:local.model(),messages:[{role:'user',content}]})})
+  }
+  const a=await start('a'),b=await start('b'),c=await start('c')
+  assert.deepEqual(calls,['a'])
+  assert.deepEqual(lan.status().devices.map(d=>d.state),['Generando','En cola','En cola'])
+  lan.disconnect(lan.status().devices[1].id)
+  release()
+  const result=await Promise.all([a.text(),b.text(),c.text()])
+  assert.match(result[1],/error/)
+  assert.match(result[2],/"queue":2/)
+  assert.match(result[2],/"rate":12.5/)
+  assert.deepEqual(calls,['a','c'])
 })

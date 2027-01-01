@@ -464,6 +464,10 @@ async function arena(req, res) {
   } finally { comparing = false }
 }
 const lan = createLAN({
+  async vision() {
+    const r=await fetch('http://'+host+':'+internal+'/props',{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(2500)})
+    return (await r.json()).modalities?.vision === true
+  },
   model: () => !comparing && !loading && !tuning ? active || '' : '',
   async generate(messages,signal,emit) {
     assert(active && !loading && !tuning && !comparing && !requests,'Motor ocupado.')
@@ -473,7 +477,7 @@ const lan = createLAN({
         method:'POST', signal, headers:{Authorization:'Bearer ' + key,'Content-Type':'application/json'},
         body:JSON.stringify({model:active,messages,stream:true,max_tokens:512,temperature:0.4}),
       })
-      await readTokens(response,emit)
+      return await readTokens(response,emit)
     } finally {requests--}
   }
 })
@@ -541,6 +545,7 @@ const app = http.createServer(async (req, res) => {
         if (method==='GET') return json(res,lan.status())
         assert(method==='POST','Método inválido.')
         if (q.get('modo')==='cerrar') return json(res,lan.stop())
+        if (q.get('modo')==='desconectar') return json(res,lan.disconnect(q.get('id')))
         assert(q.get('modo')==='abrir','Operación inválida.')
         return json(res,await lan.start(q.get('ip')))
       }
@@ -771,7 +776,7 @@ app.on('error', async (e) => {
   process.exitCode = 1
 })
 app.listen(port, host, () => {
-  console.log('BOREAL 0.9.8 · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
+  console.log('BOREAL 0.9.9 · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
   const models = library().filter((m) => !m.issue),
     saved = fs.existsSync(last) && fs.readFileSync(last, 'utf8')
   const id = models.find((x) => x.id === saved)?.id || models[0]?.id

@@ -28,3 +28,28 @@ textarea,input{border:1px solid #cccee6;background:white}
 textarea{resize:none;flex:1}
 #note{font-size:14px;color:#87283a;overflow-wrap:anywhere}
 #note:not(:empty){padding:10px 0}
+
+:root{--base:#f5f6fc;--paper:white;--ink:#191b38;--muted:#545979;--edge:#dedff1;--tint:#eae7ff;--accent:#4233a3}
+:root.dark{color-scheme:dark;--base:#10111e;--paper:#1d2033;--ink:#f5f6ff;--muted:#c2c6df;--edge:#393e57;--tint:#292747;--accent:#c9bffd}
+body{background:var(--base);color:var(--ink)}
+header{gap:9px;padding:12px max(12px,calc((100% - 760px)/2))}
+header button,#top button,#tools button,dialog button,#drop{background:var(--tint);color:var(--accent);padding:9px 12px;font-size:14px}
+#leave{margin:0}
+#login,#log div,textarea,input,dialog{background:var(--paper);color:var(--ink);border-color:var(--edge)}
+p,#note{color:var(--muted)}
+small{color:var(--accent)}
+#log .user{background:#5643c0}
+#log:empty:before{content:'¿En qué puedo ayudarte?';display:block;text-align:center;margin:16vh 0 0;font-size:clamp(22px,5vw,32px);font-weight:650;letter-spacing:-.8px}
+#log:empty:after{content:'Escribe, adjunta un documento o elige una skill.';display:block;text-align:center;color:var(--muted);font-size:14px;margin-top:8px}
+#log small{display:block;font-size:12px;margin:0 0 16px}
+#tools{display:flex;gap:6px;padding-top:8px}
+#tools button{flex:1;padding:10px 3px}
+#attachment{overflow-wrap:anywhere;font-size:14px;margin-top:8px}
+dialog{width:min(710px,96vw);max-height:90dvh;border-radius:20px;border:1px solid var(--edge);padding:18px}
+dialog::backdrop{background:#080921a6}
+dialog form{text-align:right;margin-bottom:12px}
+#saved button{display:block;width:100%;text-align:left;margin:10px 0;overflow-wrap:anywhere}
+#erase{margin-top:20px}
+#composer{gap:8px}
+textarea{border-radius:20px}
+@media(max-width:480px){header span{display:none}main{padding-inline:12px}header button{font-size:13px;padding:8px}}

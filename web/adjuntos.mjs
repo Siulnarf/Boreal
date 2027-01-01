@@ -129,8 +129,9 @@ export async function readPages(doc, signal) {
 async function preparePdf(file, native, signal) {
   let pdfjs
   try {
-    pdfjs = await import('/gestor/pdfjs/pdf.min.mjs')
-    pdfjs.GlobalWorkerOptions.workerSrc = '/gestor/pdfjs/pdf.worker.min.mjs'
+    const path = location.pathname.startsWith('/gestor') ? '/gestor/pdfjs/' : '/pdfjs/build/'
+    pdfjs = await import(path+'pdf.min.mjs')
+    pdfjs.GlobalWorkerOptions.workerSrc = path+'pdf.worker.min.mjs'
   } catch {
     throw Error('No se pudo cargar el lector PDF. Reinicia Boreal y usa un navegador actualizado.')
   }

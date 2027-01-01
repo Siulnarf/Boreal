@@ -9,7 +9,7 @@
   <script type="module" src="/movil.mjs"></script>
 </head>
 <body>
-  <header><b>BOREAL</b><span>Red local</span><button id="leave" hidden>Salir</button></header>
+  <header><b>BOREAL</b><span>● Red local</span><button id="theme">Tema automático</button><button id="leave" hidden>Salir</button></header>
   <main>
     <form id="login">
       <small>CONEXIÓN LOCAL</small>
@@ -22,14 +22,25 @@
     </form>
     <section id="chat" hidden>
       <div id="top"><strong id="model"></strong><button id="clear">Nuevo chat</button></div>
-      <div id="log" role="log"><p>¿En qué puedo ayudarte?</p></div>
+      <div id="log" role="log"></div>
+      <div id="tools"><button id="attach">＋ Adjuntar</button><button id="skills">✦ Skills</button><button id="history">Historial</button></div>
+      <input id="file" type="file" hidden>
+      <div id="attachment" hidden><span id="filename"></span> <button id="drop">Quitar</button></div>
       <form id="composer">
-        <textarea rows="2" aria-label="Mensaje" id="draft" required maxlength="4000" placeholder="Escribe un mensaje…"></textarea>
+        <textarea rows="2" aria-label="Mensaje" id="draft" required maxlength="16000" placeholder="Escribe un mensaje…"></textarea>
         <button id="send">Enviar</button>
         <button type="button" id="stop" hidden>Detener</button>
       </form>
     </section>
     <div id="note" role="status"></div>
   </main>
+  <dialog id="library"><form method="dialog"><button>Volver</button></form><section id="skillsHost"></section></dialog>
+  <dialog id="archive"><form method="dialog"><button>Volver</button></form>
+    <h2>Historial del dispositivo</h2>
+    <p>Guarda mensajes y texto de documentos en este navegador, sin cifrado. Las fotos no se conservan. Hasta 15 chats por modelo.</p>
+    <label><input id="remember" type="checkbox"> Guardar al recibir respuestas</label>
+    <div id="saved"></div>
+    <button id="erase">Borrar historial de este modelo</button>
+  </dialog>
 </body>
 </html>
