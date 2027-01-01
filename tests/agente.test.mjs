@@ -41,7 +41,8 @@ async function fixture(t) {
   t.after(() => fs.rm(root, { recursive: true, force: true }))
   await fs.writeFile(path.join(root, 'app.js'), 'const x = 1')
   await fs.writeFile(path.join(root, '.env'), 'SECRET=1')
-  return root
+  // Windows puede abreviar TEMP en formato 8.3. Usa la misma raíz real que el servidor.
+  return workspaceRoot(root)
 }
 
 test('El explorador limita rutas y oculta archivos sensibles', async t => {
