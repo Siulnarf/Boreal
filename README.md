@@ -2,11 +2,19 @@
 
 # Boreal · Chat y agente de IA local
 
-## Boreal 0.9.9 · Tu propia inteligencia artificial desde el móvil
+## Boreal 0.10.0 · Redes sociales y conocimiento local
+
+[Descargar 0.10.0 para Windows y Linux](https://github.com/Siulnarf/Boreal/releases/download/v0.10.0/Boreal-0.10.0-Windows-Linux.zip) · [Novedades de la versión](https://github.com/Siulnarf/Boreal/releases/tag/v0.10.0) · [Conectar mi teléfono](docs/GUIA.md#chat-en-red-local)
+
+En el gestor del computador, abre **Redes sociales → Probar ejemplo** para comparar dos biografías de Instagram o TikTok. Puedes revisar el enlace del perfil, medir acciones por visita y descargar un informe. El análisis básico funciona incluso sin cargar un modelo.
+
+En **Conocimiento**, añade documentos a una biblioteca y consulta los fragmentos que respaldan cada respuesta. [Guía del nuevo sprint](docs/GUIA.md#optimizador-de-redes-sociales).
+
+![Optimizador de Instagram con datos de ejemplo](docs/assets/optimizador.png)
+
+## Tu propia inteligencia artificial desde el móvil
 
 Convierte tu computador en un servidor de IA y conversa desde el teléfono conectado a la misma red. El modelo se ejecuta en tu PC.
-
-[Descargar 0.9.9 para Windows y Linux](https://github.com/Siulnarf/Boreal/releases/download/v0.9.9/Boreal-0.9.9-Windows-Linux.zip) · [Novedades de la versión](https://github.com/Siulnarf/Boreal/releases/tag/v0.9.9) · [Conectar mi teléfono](docs/GUIA.md#chat-en-red-local)
 
 | Conexión local | Chat en modo oscuro | Skills para redes sociales |
 | :---: | :---: | :---: |
@@ -34,7 +42,7 @@ En **Skills** puedes crear, importar y administrar instrucciones reutilizables. 
 
 Boreal reúne tu biblioteca GGUF, llama.cpp y el chat en una interfaz web local. Cambia de modelo sin cambiar el puerto de tu API. También puedes usar proveedores en línea desde una pestaña independiente.
 
-**0.9.9** · Windows 10/11 x64 · Linux x64 y ARM64 · llama.cpp con CPU, CUDA o Vulkan
+**0.10.0** · Windows 10/11 x64 · Linux x64 y ARM64 · llama.cpp con CPU, CUDA o Vulkan
 
 [Descargar ZIP de main](https://github.com/Siulnarf/Boreal/archive/refs/heads/main.zip) · [Guía completa](docs/GUIA.md) · [Pruebas automáticas](https://github.com/Siulnarf/Boreal/actions) · [Desarrollo](CONTRIBUTING.md)
 

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Boreal 0.9.9 · Chat y agente de IA local</title>
+  <title>Boreal 0.10.0 · Chat y agente de IA local</title>
   <style>
     * {
       box-sizing: border-box;
@@ -433,6 +433,8 @@
     }
     .modes {
       display: flex;
+      max-width: 100%;
+      flex-wrap: wrap;
       gap: 5px;
       padding: 5px;
       border: 1px solid #dedfeb;
@@ -819,8 +821,12 @@
       <button id="localTab" aria-controls="localArea" aria-pressed="true">En mi equipo</button>
       <button id="agentTab" aria-controls="agentPanel" aria-pressed="false">Agente local</button>
       <button id="skillsTab" aria-controls="skillsPanel" aria-pressed="false">Skills</button>
+      <button id="socialTab" aria-controls="socialPanel" aria-pressed="false">Redes sociales</button>
+      <button id="knowledgeTab" aria-controls="knowledgePanel" aria-pressed="false">Conocimiento</button>
       <button id="cloudTab" aria-controls="cloud" aria-pressed="false">En línea</button>
     </nav>
+      <section id="socialPanel" hidden></section>
+      <section id="knowledgePanel" hidden></section>
       <section class="panel hybrid" id="skillsPanel" hidden style="padding:clamp(14px,3vw,28px)"></section>
       <section class="panel hybrid" id="agentPanel" hidden>
         <div class="spread"><h2>Explorador de proyectos</h2><button class="soft" id="agentChange">Elegir modelo</button></div>
@@ -1109,7 +1115,7 @@
         <div id="results"></div>
       </section>
       <footer>
-        <strong>Boreal 0.9.9</strong><br />
+        <strong>Boreal 0.10.0</strong><br />
         La proporción compara el archivo con la RAM total. El motor, el contexto y otros programas
         también necesitan memoria.<br />El rendimiento varía según el procesador, la memoria y el modelo.
         Consulta el motor activo en el panel superior.
@@ -1221,6 +1227,7 @@
     document.getElementById('address').textContent = location.host
     const $ = (id) => document.getElementById(id)
     const syncAgent = setupAgent($)
+    const studios = new Map()
     for (let i = 0; i < 48; i++) {
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
       p.setAttribute(
@@ -1738,6 +1745,7 @@
       try {
         const s = await api('estado')
         state = s
+        for (const sync of studios.values()) sync()
         hybrid.sync(s)
         syncChat(s)
         showMotor(s)
@@ -2197,18 +2205,37 @@
           $('skillsPanel').textContent = 'No se pudo abrir la biblioteca. Reinicia Boreal y recarga esta pestaña.'
         }
       }
-      function mode(remote, agent = false, skills = false) {
+      async function openStudio(id) {
+        const host = $(id+'Panel')
+        try {
+          const {setupStudio} = await import('/gestor/estudio.mjs')
+          if (!studios.has(id)) studios.set(id,setupStudio(host,id,()=>state))
+          studios.get(id)()
+        } catch {
+          host.textContent = 'No se pudo abrir el módulo. Reinicia Boreal y recarga la página.'
+        }
+      }
+      function mode(remote, agent = false, skills = false, studio = '') {
         const source = !$('cloud').hidden ? 'remote' : !$('localArea').hidden ? 'local' : undefined
+        for (const id of ['social','knowledge']) {
+          $(id+'Panel').hidden=studio!==id
+          $(id+'Tab').setAttribute('aria-pressed',String(studio===id))
+        }
+        if(studio) openStudio(studio)
         $('cloud').hidden = !remote
-        $('localArea').hidden = remote || agent || skills
+        $('localArea').hidden = remote || agent || skills || !!studio
         $('skillsPanel').hidden = !skills
         $('skillsTab').setAttribute('aria-pressed',String(skills))
         if (skills) openSkills(source)
         $('agentPanel').hidden = !agent
         $('agentTab').setAttribute('aria-pressed', String(agent))
-        $('localTab').setAttribute('aria-pressed', String(!remote && !agent && !skills))
+        $('localTab').setAttribute('aria-pressed', String(!remote && !agent && !skills && !studio))
         $('cloudTab').setAttribute('aria-pressed', String(remote))
-        window.history.replaceState(null, '', location.pathname + (skills ? '#skills' : agent ? '#agente' : ''))
+        window.history.replaceState(null, '', location.pathname + (studio ? '#'+studio : skills ? '#skills' : agent ? '#agente' : ''))
+      }
+      for (const id of ['social','knowledge']) {
+        $(id+'Tab').onclick=()=>mode(false,false,false,id)
+        if(location.hash==='#'+id) $(id+'Tab').click()
       }
       $('localTab').onclick = () => mode(false)
       $('agentTab').onclick = () => mode(false, true)

@@ -1,5 +1,12 @@
 # Cambios en Boreal
 
+## 0.10.0 · Redes sociales y conocimiento local
+
+- Panel para Instagram y TikTok con perfiles guardados, dos propuestas de bio, comparación de tasas e informe Markdown.
+- Consulta opcional del título, descripción, H1 y presencia de imagen social de páginas HTTPS públicas.
+- Bibliotecas locales con búsqueda por palabras, vista previa de fragmentos y respuestas con fuentes mediante el modelo activo.
+- Ambos paneles se abren desde el gestor del equipo. El chat en red conserva sus permisos anteriores.
+
 ## 0.9.9 · Chat multidispositivo
 
 - Skill para auditar perfiles de Instagram y TikTok con datos aportados por el usuario.

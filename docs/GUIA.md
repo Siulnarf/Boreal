@@ -4,7 +4,25 @@
 
 **Descarga modelos GGUF, conversa con ellos y compara su rendimiento en tu PC.** Boreal administra un motor de [llama.cpp](https://github.com/ggml-org/llama.cpp) desde el navegador. La pestaña **En línea** ofrece un chat opcional con proveedores externos. El chat local y la API conservan la misma dirección aunque cambies de modelo.
 
-**Windows 10/11 x64 · Linux x64 y ARM64 · CPU, CUDA y Vulkan · Versión 0.9.9**
+**Windows 10/11 x64 · Linux x64 y ARM64 · CPU, CUDA y Vulkan · Versión 0.10.0**
+
+## Optimizador de redes sociales
+
+Después de actualizar, reinicia Boreal y recarga el gestor del computador. Abre [Redes sociales](http://127.0.0.1:18081/gestor#social) y pulsa **Probar ejemplo** para ver un perfil ficticio.
+
+1. Pulsa **Nuevo**, elige Instagram o TikTok y decide qué quieres medir. Pega la bio, explica qué ofreces, a quién y qué acción esperas.
+2. Si quieres revisar el enlace de la bio, pega una URL pública HTTPS y pulsa **Consultar página**. El equipo contactará con ese sitio. Boreal lee el HTML inicial sin iniciar sesión ni ejecutar JavaScript. Si ves una pantalla de acceso, introduce los datos manualmente.
+3. Pulsa **Analizar perfil**. Revisa las sugerencias por palabras clave, adapta las dos variantes y elige ideas de contenido. Con un modelo activo también puedes pulsar **Generar auditoría con IA**.
+4. Prueba cada versión siete días con publicaciones comparables. Introduce visitas y acciones desde tus estadísticas. Con 8 consultas en 200 visitas y 15 en 250, la tasa sube del 4 % al 6 %, una diferencia de 2 puntos porcentuales. Otros factores también pueden explicar el cambio.
+5. Usa **Guardar perfil** para conservar los campos en este navegador sin cifrado. Usa **Descargar informe .md** para guardar también el borrador generado. Boreal no publica en tus cuentas ni sincroniza estadísticas.
+
+## Conocimiento local
+
+Abre [Conocimiento](http://127.0.0.1:18081/gestor#knowledge), escribe el nombre de una biblioteca y selecciona archivos o una carpeta. Confirma la lista antes de importar. Se admiten hasta 40 documentos por lote en PDF con texto, DOCX, MD, TXT y CSV. Para Excel exporta la hoja a CSV. Los escaneos requieren reconocimiento de texto previo.
+
+Escribe una pregunta con términos del documento y pulsa **Buscar fuentes**. Revisa hasta cuatro fragmentos y, con un modelo local activo, pulsa **Responder con fuentes**. Contrasta las citas con los originales. La búsqueda es por palabras y puede omitir sinónimos.
+
+El texto extraído se conserva sin cifrar en `datos/conocimiento.sqlite`. **Quitar** elimina el documento del índice y conserva el original. Vuelve a importar los archivos que hayan cambiado. Ambos paneles son exclusivos del gestor local.
 
 [Windows](#instalación-en-windows) · [Linux](#instalación-en-linux) · [Primer chat](#primer-chat) · [Recomendaciones](#qué-modelo-elegir) · [Modelos](#añadir-y-cambiar-modelos) · [En línea](#modelos-en-línea) · [Adjuntos](#adjuntar-documentos-y-fotos) · [Rendimiento](#optimizar-la-cpu) · [API](#api-local) · [Ayuda](#solución-de-problemas)
 

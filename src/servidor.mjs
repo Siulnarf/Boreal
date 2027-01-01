@@ -95,12 +95,12 @@ setInterval(() => {
       if (!item.busy && Date.now() - (item.updated ?? item.at) > 1800000) pool.delete(id)
   }
 },60000).unref()
-async function readAgentBody(req) {
+async function readAgentBody(req,limit=16384) {
   let size = 0
   const chunks = []
   for await (const chunk of req) {
     size += chunk.length
-    assert(size <= 16384, 'Solicitud demasiado grande.')
+    assert(size <= limit, 'Solicitud demasiado grande.')
     chunks.push(chunk)
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
@@ -481,7 +481,7 @@ const lan = createLAN({
     } finally {requests--}
   }
 })
-let historyStore
+let historyStore, knowledgeStore, previewBusy = false
 const app = http.createServer(async (req, res) => {
   try {
     const { method, headers } = req
@@ -502,7 +502,7 @@ const app = http.createServer(async (req, res) => {
       })
       return source.pipe(res)
     }
-    if (['/gestor/adjuntos.mjs', '/gestor/hibrido.mjs', '/gestor/chat.mjs', '/gestor/agente.mjs','/gestor/chat-agente.mjs','/gestor/skills.mjs'].includes(p)) {
+    if (['/gestor/estudio.mjs','/gestor/social.mjs','/gestor/adjuntos.mjs', '/gestor/hibrido.mjs', '/gestor/chat.mjs', '/gestor/agente.mjs','/gestor/chat-agente.mjs','/gestor/skills.mjs'].includes(p)) {
       res.writeHead(200, {
         'Content-Type': 'text/javascript; charset=utf-8',
         'Cache-Control': 'no-store',
@@ -541,6 +541,24 @@ const app = http.createServer(async (req, res) => {
           models: library().map(({ file, ...m }) => m),
         })
       assert(headers['x-estudio'] === '1', 'Solicitud inválida')
+      if (action === 'web-publica') {
+        assert(method==='POST' && !previewBusy,'Espera a que termine la consulta web.')
+        const body=await readAgentBody(req)
+        assert(!previewBusy,'Espera a que termine la consulta web.')
+        previewBusy=true
+        try {
+          const {previewPage}=await import('./web-publica.mjs')
+          return json(res,await previewPage(body.url))
+        } catch {
+          return json(res,{error:'No se pudo leer la página. Usa una URL HTTPS pública o pega los datos manualmente.'},400)
+        } finally {previewBusy=false}
+      }
+      if (action === 'conocimiento') {
+        assert(method==='POST','Usa POST.')
+        const {openKnowledge}=await import('./conocimiento.mjs')
+        knowledgeStore ??= openKnowledge(path.join(data,'conocimiento.sqlite'))
+        return json(res,knowledgeStore.run(await readAgentBody(req,1400000)))
+      }
       if (action === 'red') {
         if (method==='GET') return json(res,lan.status())
         assert(method==='POST','Método inválido.')
@@ -776,7 +794,7 @@ app.on('error', async (e) => {
   process.exitCode = 1
 })
 app.listen(port, host, () => {
-  console.log('BOREAL 0.9.9 · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
+  console.log('BOREAL 0.10.0 · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
   const models = library().filter((m) => !m.issue),
     saved = fs.existsSync(last) && fs.readFileSync(last, 'utf8')
   const id = models.find((x) => x.id === saved)?.id || models[0]?.id
