@@ -11,6 +11,7 @@ import { loyalStatus, loyalExecutable, prepareLoyal } from './loyal.mjs'
 import { LocalAgent, agentRequest, agentResponse, chooseFolder, workspaceRoot, listFiles, readFile as readAgentFile } from './agente.mjs'
 import { nvidia } from './nvidia.mjs'
 import http from 'node:http'
+import { createLAN, readTokens } from './red.mjs'
 import { withAgent } from './chat-ui.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -462,6 +463,20 @@ async function arena(req, res) {
     return json(res, await compare(match, active, load, ask, cancel.signal))
   } finally { comparing = false }
 }
+const lan = createLAN({
+  model: () => !comparing && !loading && !tuning ? active || '' : '',
+  async generate(messages,signal,emit) {
+    assert(active && !loading && !tuning && !comparing && !requests,'Motor ocupado.')
+    requests++
+    try {
+      const response = await fetch('http://' + host + ':' + internal + '/v1/chat/completions', {
+        method:'POST', signal, headers:{Authorization:'Bearer ' + key,'Content-Type':'application/json'},
+        body:JSON.stringify({model:active,messages,stream:true,max_tokens:512,temperature:0.4}),
+      })
+      await readTokens(response,emit)
+    } finally {requests--}
+  }
+})
 let historyStore
 const app = http.createServer(async (req, res) => {
   try {
@@ -522,6 +537,13 @@ const app = http.createServer(async (req, res) => {
           models: library().map(({ file, ...m }) => m),
         })
       assert(headers['x-estudio'] === '1', 'Solicitud inválida')
+      if (action === 'red') {
+        if (method==='GET') return json(res,lan.status())
+        assert(method==='POST','Método inválido.')
+        if (q.get('modo')==='cerrar') return json(res,lan.stop())
+        assert(q.get('modo')==='abrir','Operación inválida.')
+        return json(res,await lan.start(q.get('ip')))
+      }
       if (['agente-elegir','agente-deshacer','agente-listar', 'agente-leer', 'agente-iniciar', 'agente-decidir', 'agente-cerrar'].includes(action)) {
         assert(method === 'POST', 'Usa POST.')
         const body = await readAgentBody(req)
@@ -749,7 +771,7 @@ app.on('error', async (e) => {
   process.exitCode = 1
 })
 app.listen(port, host, () => {
-  console.log('BOREAL 0.9.7 · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
+  console.log('BOREAL 0.9.8 · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
   const models = library().filter((m) => !m.issue),
     saved = fs.existsSync(last) && fs.readFileSync(last, 'utf8')
   const id = models.find((x) => x.id === saved)?.id || models[0]?.id

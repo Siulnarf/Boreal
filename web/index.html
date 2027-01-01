@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Boreal 0.9.7 · Chat y agente de IA local</title>
+  <title>Boreal 0.9.8 · Chat y agente de IA local</title>
   <style>
     * {
       box-sizing: border-box;
@@ -865,6 +865,22 @@
         <p><span id="motorLabel">CPU</span> &nbsp; · &nbsp; <span id="ctxLabel">8192</span> tokens de contexto &nbsp; · &nbsp; llama.cpp</p>
         <a id="chat" aria-disabled="true" target="_blank" rel="noopener">Chat y agente local <span>↗</span></a>
       </section>
+      <details id="networkPanel" class="panel hybrid">
+        <summary>Chat en red local · <span id="networkBadge">Consultar</span></summary>
+        <small>Comparte solo el chat de texto del modelo activo. Usa una red privada de confianza. HTTP no cifra la clave ni los mensajes.</small>
+        <div id="networkChoose">
+          <label for="networkIP">Dirección Wi-Fi o Ethernet del equipo</label>
+          <select id="networkIP"></select>
+        </div>
+        <div id="networkAccess" hidden>
+          <p>En el teléfono, abre <strong id="networkURL"></strong> y escribe la clave temporal.</p>
+          <details><summary>Ver clave de acceso</summary><code id="networkCode" style="font-size:1.2em;letter-spacing:1px"></code></details>
+          <small>Mantén el equipo despierto. Al detener el acceso se desconectarán todos los dispositivos.</small>
+        </div>
+        <p id="networkNote" role="status"></p>
+        <button id="networkToggle" disabled>Activar acceso</button>
+        <button id="networkRefresh" class="soft">Actualizar</button>
+      </details>
       <details id="guidedChat" class="panel hybrid">
         <summary>Chat local configurable</summary>
         <small>Chat temporal · Solo se guarda en este equipo si pulsas Guardar copia. Al cambiar de modelo o recargar se limpia la conversación.</small>
@@ -1088,7 +1104,7 @@
         <div id="results"></div>
       </section>
       <footer>
-        <strong>Boreal 0.9.7</strong><br />
+        <strong>Boreal 0.9.8</strong><br />
         La proporción compara el archivo con la RAM total. El motor, el contexto y otros programas
         también necesitan memoria.<br />El rendimiento varía según el procesador, la memoria y el modelo.
         Consulta el motor activo en el panel superior.
@@ -1252,6 +1268,38 @@
       if (!r.ok) throw Error(j.error)
       return j
     }
+    let networkBusy = false, networkOpen = false
+    async function network(action) {
+      if (networkBusy) return
+      networkBusy = true
+      const button = $('networkToggle'), picker = $('networkIP')
+      button.disabled = true
+      try {
+        const data = await api('red',{modo:action,ip:picker.value},!!action)
+        const ip = picker.value
+        picker.replaceChildren(...data.networks.map(n=>new Option(n.name+' · '+n.address+'/'+n.prefix,n.address)))
+        if (data.networks.some(n=>n.address===ip)) picker.value = ip
+        networkOpen = !!data.url
+        if ($('networkURL').textContent !== (data.url || '') || !networkOpen)
+          $('networkAccess').querySelector('details').open = false
+        $('networkAccess').hidden = !networkOpen
+        $('networkChoose').hidden = networkOpen
+        $('networkURL').textContent = data.url || ''
+        $('networkCode').textContent = data.code?.match(/.{4}/g).join(' ') || ''
+        $('networkBadge').textContent = networkOpen ? 'Activo' : 'Apagado'
+        $('networkNote').textContent = !networkOpen && !picker.value ? 'Conecta el equipo a una red con IPv4 privada.' : ''
+        button.textContent = networkOpen ? 'Detener acceso' : 'Activar acceso'
+        button.disabled = !networkOpen && !picker.value
+      } catch(e) {
+        $('networkNote').textContent = e.message || 'Reinicia Boreal para activar esta opción.'
+        $('networkBadge').textContent = 'Sin comprobar'
+      } finally {networkBusy=false}
+    }
+    $('networkPanel').ontoggle = () => {if ($('networkPanel').open) network('')}
+    $('networkRefresh').onclick = () => network('')
+    $('networkToggle').onclick = () => network(networkOpen ? 'cerrar' : 'abrir')
+    window.addEventListener('focus',()=>network(''))
+    network('')
     function warn(s) {
       $('alert').hidden = !s
       $('alert').textContent = s

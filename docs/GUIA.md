@@ -4,7 +4,7 @@
 
 **Descarga modelos GGUF, conversa con ellos y compara su rendimiento en tu PC.** Boreal administra un motor de [llama.cpp](https://github.com/ggml-org/llama.cpp) desde el navegador. La pestaña **En línea** ofrece un chat opcional con proveedores externos. El chat local y la API conservan la misma dirección aunque cambies de modelo.
 
-**Windows 10/11 x64 · Linux x64 y ARM64 · CPU, CUDA y Vulkan · Versión 0.9.7**
+**Windows 10/11 x64 · Linux x64 y ARM64 · CPU, CUDA y Vulkan · Versión 0.9.8**
 
 [Windows](#instalación-en-windows) · [Linux](#instalación-en-linux) · [Primer chat](#primer-chat) · [Recomendaciones](#qué-modelo-elegir) · [Modelos](#añadir-y-cambiar-modelos) · [En línea](#modelos-en-línea) · [Adjuntos](#adjuntar-documentos-y-fotos) · [Rendimiento](#optimizar-la-cpu) · [API](#api-local) · [Ayuda](#solución-de-problemas)
 
@@ -315,6 +315,18 @@ Boreal compara el modo automático con la mitad, la cuarta parte y el total de p
 
 Boreal usa un modelo a la vez y **8192 tokens de contexto** por defecto. Puedes cambiarlo desde el panel (**Ventana de contexto**: `4096`, `8192`, `16384` o `32768` tokens) o fijarlo con la variable de entorno `BOREAL_CTX`. Un contexto mayor permite adjuntar archivos más largos, pero consume más RAM y puede hacer más lento el procesamiento en CPU. Cambiar el contexto no modifica los pesos.
 
+## Chat en red local
+
+1. En el equipo que tiene el modelo, inicia Boreal como de costumbre. Activa un modelo en **En mi equipo** y espera a que termine la carga.
+2. Abre **Chat en red local**, bajo el nombre del modelo. Elige la dirección IPv4 de tu Wi-Fi o Ethernet. Evita adaptadores virtuales de Docker y VPN. Pulsa **Activar acceso** y despliega **Ver clave de acceso**.
+3. Con el teléfono en la misma subred, escribe en Safari o Chrome la dirección completa del panel, por ejemplo `http://192.168.1.42:18082`. Usa la IP que aparece en tu PC. Introduce los 16 caracteres de la clave y pulsa **Conectar**.
+4. Mantén el PC encendido y sin suspensión. Varios dispositivos pueden conectarse, pero el chat de red procesa una generación a la vez. Cada pestaña mantiene su conversación en memoria. Al recargarla se pierde. Si cambias de modelo, sal del chat móvil y vuelve a conectar.
+5. Pulsa **Detener acceso** en el gestor para cerrar las conexiones. Cada activación genera una nueva clave y al reiniciar Boreal la función queda apagada.
+
+El puerto TCP 18082 solo ofrece chat de texto. Los archivos, el agente y la administración se quedan en el PC. La clave permite utilizar el modelo a cualquiera del segmento que la conozca. HTTP no cifra los mensajes ni la clave. Utiliza una red privada de confianza, sin redirigir puertos en el router.
+
+Si no conecta, comprueba que ambos equipos estén en la misma subred, que la Wi-Fi no aísle clientes y que el cortafuegos permita TCP 18082 desde esa subred. Si cambia la IP, detén el acceso, pulsa **Actualizar** y actívalo con la nueva dirección.
+
 ## API local
 
 | Servicio | Dirección |
@@ -337,7 +349,7 @@ $respuesta = Invoke-RestMethod "$api/chat/completions" -Method Post -ContentType
 $respuesta.choices[0].message.content
 ```
 
-**Privacidad.** El chat de **En mi equipo** se procesa en tu PC. Las conversaciones de **En línea** se envían al proveedor elegido. El catálogo envía las búsquedas a Hugging Face y la instalación contacta a los proveedores indicados. La interfaz del chat usa el almacenamiento del navegador. Copiar la carpeta no transfiere ese historial. El servidor escucha solo en 127.0.0.1 y no exige contraseña local. No lo expongas a Internet ni a una red compartida.
+**Privacidad.** El chat de **En mi equipo** se procesa en tu PC. Las conversaciones de **En línea** se envían al proveedor elegido. El catálogo envía las búsquedas a Hugging Face y la instalación contacta a los proveedores indicados. La interfaz del chat usa el almacenamiento del navegador. Copiar la carpeta no transfiere ese historial. El gestor escucha solo en 127.0.0.1 y no exige contraseña local. No lo expongas a Internet ni a una red compartida.
 
 ## Solución de problemas
 

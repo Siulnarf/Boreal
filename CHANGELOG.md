@@ -1,5 +1,10 @@
 # Cambios en Boreal
 
+## 0.9.8 · Chat en red local
+
+- Chat móvil de texto para el modelo activo, con respuestas progresivas y control para detenerlas.
+- Acceso opcional desde la misma subred IPv4 mediante clave temporal. El gestor, los archivos y el agente permanecen en el equipo anfitrión.
+
 ## 0.9.7 · Skills y agente local
 
 - Selector de skills de texto en el agente del gestor y de llama.cpp, con vista previa, límite conjunto y permisos independientes.

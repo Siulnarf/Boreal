@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#141533">
+  <title>Boreal · Chat en red</title>
+  <link rel="stylesheet" href="/movil.css">
+  <script type="module" src="/movil.mjs"></script>
+</head>
+<body>
+  <header><b>BOREAL</b><span>Red local</span><button id="leave" hidden>Salir</button></header>
+  <main>
+    <form id="login">
+      <small>CONEXIÓN LOCAL</small>
+      <h1>Conecta con tu equipo</h1>
+      <p>En Boreal, abre <strong>En mi equipo → Chat en red local → Ver clave de acceso</strong>.</p>
+      <label for="code">Clave temporal</label>
+      <input id="code" type="password" autocomplete="off" required maxlength="32" placeholder="16 caracteres">
+      <button>Conectar</button>
+      <p>Usa solo una red de confianza. Esta conexión HTTP no está cifrada.</p>
+    </form>
+    <section id="chat" hidden>
+      <div id="top"><strong id="model"></strong><button id="clear">Nuevo chat</button></div>
+      <div id="log" role="log"><p>¿En qué puedo ayudarte?</p></div>
+      <form id="composer">
+        <textarea rows="2" aria-label="Mensaje" id="draft" required maxlength="4000" placeholder="Escribe un mensaje…"></textarea>
+        <button id="send">Enviar</button>
+        <button type="button" id="stop" hidden>Detener</button>
+      </form>
+    </section>
+    <div id="note" role="status"></div>
+  </main>
+</body>
+</html>
