@@ -8,8 +8,10 @@ import catalog from './catalogo/modelos.json' with { type: 'json' }
 import { analyze, processMemory } from './recomendador.mjs'
 import { measurementFile, recordMeasurement } from './mediciones.mjs'
 import { loyalStatus, loyalExecutable, prepareLoyal } from './loyal.mjs'
+import { LocalAgent, agentRequest, agentResponse, chooseFolder, workspaceRoot, listFiles, readFile as readAgentFile } from './agente.mjs'
 import { nvidia } from './nvidia.mjs'
 import http from 'node:http'
+import { withAgent } from './chat-ui.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
@@ -73,6 +75,35 @@ let tuning = null,
   controller = null,
   profile = null
 let speed = null
+const localAgent = new LocalAgent(async (messages, tools, signal) => {
+  const response = await fetch('http://' + host + ':' + internal + '/v1/chat/completions', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    signal: AbortSignal.any([signal, AbortSignal.timeout(180000)]),
+    body: JSON.stringify(agentRequest(active, messages, tools)),
+  })
+  if (!response.ok) throw Error('El modelo no pudo usar herramientas. Prueba un modelo instruct con tool calling.')
+  const choice = (await response.json()).choices?.[0]
+  if (choice?.finish_reason === 'length') throw Error('Respuesta incompleta. Pide un cambio más pequeño.')
+  const message = choice?.message
+  if (!message) throw Error('Respuesta de herramientas inválida.')
+  return agentResponse(message.content)
+})
+setInterval(() => {
+  for (const pool of [localAgent.sessions,localAgent.backups]) {
+    for (const [id,item] of pool)
+      if (!item.busy && Date.now() - (item.updated ?? item.at) > 1800000) pool.delete(id)
+  }
+},60000).unref()
+async function readAgentBody(req) {
+  let size = 0
+  const chunks = []
+  for await (const chunk of req) {
+    size += chunk.length
+    assert(size <= 16384, 'Solicitud demasiado grande.')
+    chunks.push(chunk)
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+}
 let measurementRevision = 0
 const measurementBackend = (model) => effective
   ? effective.kind + ':' + JSON.stringify([effective.device?.name || '',
@@ -452,7 +483,7 @@ const app = http.createServer(async (req, res) => {
       })
       return source.pipe(res)
     }
-    if (p === '/gestor/adjuntos.mjs' || p === '/gestor/hibrido.mjs' || p === '/gestor/chat.mjs') {
+    if (['/gestor/adjuntos.mjs', '/gestor/hibrido.mjs', '/gestor/chat.mjs', '/gestor/agente.mjs','/gestor/chat-agente.mjs','/gestor/skills.mjs'].includes(p)) {
       res.writeHead(200, {
         'Content-Type': 'text/javascript; charset=utf-8',
         'Cache-Control': 'no-store',
@@ -491,6 +522,46 @@ const app = http.createServer(async (req, res) => {
           models: library().map(({ file, ...m }) => m),
         })
       assert(headers['x-estudio'] === '1', 'Solicitud inválida')
+      if (['agente-elegir','agente-deshacer','agente-listar', 'agente-leer', 'agente-iniciar', 'agente-decidir', 'agente-cerrar'].includes(action)) {
+        assert(method === 'POST', 'Usa POST.')
+        const body = await readAgentBody(req)
+        if (action === 'agente-elegir') return json(res,{root:await chooseFolder()})
+        if (action === 'agente-deshacer') return json(res,await localAgent.undo(body.id))
+        if (action === 'agente-listar') {
+          const root = await workspaceRoot(body.demo === true ? path.join(base, 'docs', 'ejemplo') : body.root)
+          return json(res, { root, entries: await listFiles(root, body.path || '') })
+        }
+        if (action === 'agente-leer') {
+          const root = await workspaceRoot(body.root)
+          return json(res, { text: await readAgentFile(root, body.path) })
+        }
+        if (action === 'agente-cerrar') {
+          localAgent.close(body.id)
+          return json(res, { ok: true })
+        }
+        assert(active && !loading && !tuning && !comparing && !requests,
+          'Activa un modelo y espera a que termine la operación actual.')
+        if (action === 'agente-decidir') {
+          const session = localAgent.sessions.get(body.id)
+          assert(session && session.model === active && typeof body.accept === 'boolean',
+            'La sesión o el modelo cambió. Cierra la sesión y empieza otra.')
+        }
+        if (action === 'agente-iniciar') assert(body.model === active, 'El modelo activo cambió. Vuelve a intentarlo.')
+        const controller = new AbortController()
+        res.once('close', () => controller.abort())
+        const progress = body.stream === true ? event => {
+          if (!res.headersSent) res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-store'})
+          res.write(JSON.stringify(event) + '\n')
+        } : undefined
+        requests++
+        try {
+          const result = action === 'agente-iniciar'
+            ? await localAgent.start(body.root, body.task, active, body.readOnly !== false, controller.signal, progress)
+            : await localAgent.decide(body.id, body.approval, body.accept, controller.signal, progress)
+          if (res.headersSent) return res.end(JSON.stringify(result) + '\n')
+          return json(res, result)
+        } finally { requests-- }
+      }
       if (action === 'preparar-loyal') {
         assert(method === 'POST', 'Método inválido.')
         void prepareLoyal()
@@ -615,11 +686,28 @@ const app = http.createServer(async (req, res) => {
     }
     const h = { ...headers, host: host + ':' + internal, authorization: 'Bearer ' + key }
     delete h.origin
+    const chatPage = method === 'GET' && (p === '/' || p === '/index.html')
+    if (chatPage) {
+      h['accept-encoding'] = 'gzip'
+      for (const field of ['if-none-match','if-modified-since','range']) delete h[field]
+    }
     const upstream = http.request(
       { host, port: internal, method, path: req.url, headers: h },
       (reply) => {
         const out = { ...reply.headers }
         delete out['access-control-allow-origin']
+        if (chatPage && reply.statusCode === 200 && /^text\/html/i.test(out['content-type'])) {
+          const chunks = []
+          reply.on('data', chunk => chunks.push(chunk))
+          reply.on('error', () => res.destroy())
+          reply.on('end', () => {
+            let body = Buffer.concat(chunks)
+            try { body = withAgent(body, out) } catch { /* Keep the original response. */ }
+            res.writeHead(200, out)
+            res.end(body)
+          })
+          return
+        }
         res.writeHead(reply.statusCode, out)
         reply.pipe(res)
       },
@@ -661,7 +749,7 @@ app.on('error', async (e) => {
   process.exitCode = 1
 })
 app.listen(port, host, () => {
-  console.log('BOREAL 0.9.0 · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
+  console.log('BOREAL 0.9.7 · ' + url + '/gestor · Mantén esta ventana abierta. Ctrl+C para salir.')
   const models = library().filter((m) => !m.issue),
     saved = fs.existsSync(last) && fs.readFileSync(last, 'utf8')
   const id = models.find((x) => x.id === saved)?.id || models[0]?.id

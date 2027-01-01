@@ -1,5 +1,24 @@
 # Cambios en Boreal
 
+## 0.9.7 · Skills y agente local
+
+- Selector de skills de texto en el agente del gestor y de llama.cpp, con vista previa, límite conjunto y permisos independientes.
+
+- Menú independiente en el gestor y acceso desde llama.cpp. Las skills personales se guardan en el navegador y se pueden importar y exportar en Markdown.
+- Filtros por modelo y capacidad, preparación de tareas con referencias y prompts para generadores externos.
+
+## 0.9.6 · Chat y agente de IA local
+
+- Acceso a Agente desde el chat de llama.cpp servido por Boreal, con el historial del chat y el registro de tareas independientes.
+- Selector de carpetas, vista oscura y progreso de las herramientas por turno.
+- Copias en memoria para deshacer cambios aprobados mientras la sesión siga abierta, hasta 30 minutos desde la última escritura.
+
+## 0.9.5 · Agente local experimental
+
+- Explorador de proyectos y agente local experimental con lectura acotada, propuestas de edición y pruebas sujetas a aprobación.
+- Pestaña Agente local con ejemplo integrado, modo de solo lectura por defecto y registro de acciones.
+- Acciones JSON restringidas a través de llama.cpp. Las aprobaciones caducan en 30 minutos y se invalidan al usarlas.
+
 ## 0.9.0 · Advisor inteligente
 
 - Corrección de Loyal 6GB: preparación opcional de un motor CPU parcheado separado del motor estándar.

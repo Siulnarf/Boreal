@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Boreal 0.9.0 · Modelos</title>
+  <title>Boreal 0.9.7 · Chat y agente de IA local</title>
   <style>
     * {
       box-sizing: border-box;
@@ -778,6 +778,22 @@
     #guidedChat .tools button { font-size:13px; padding:8px 12px }
     #guidedChat .tools select { flex:1 1 240px; min-width:0; text-overflow:ellipsis }
     #guidedChat button[hidden] { display:none }
+    #agentPanel { overflow-wrap:anywhere; padding:clamp(14px,3vw,28px) }
+    #agentPanel h2 { margin:0; font-size:23px }
+    #agentPanel .tools { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 }
+    #agentPanel button { padding:10px 14px; font-size:14px }
+    #agentPanel label { display:block; font-weight:600; margin:16px 0 8px }
+    #agentPanel .workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); gap:24px }
+    #agentFiles { display:grid; max-height:310px; overflow:auto; gap:3px }
+    #agentFiles button { background:#f4f5fb; color:#313451; text-align:left; overflow-wrap:anywhere }
+    #agentFiles button[aria-current=true] { background:#e6e0ff; color:#372592 }
+    #agentPanel pre, #agentLog p { white-space:pre-wrap; padding:12px; border-radius:10px; background:#f4f5fb; font-size:14px }
+    #agentPanel pre { max-height:340px; overflow:auto }
+    #agentPanel #agentBefore { background:#fff0eb }
+    #agentPanel #agentAfter, #agentLog .result { background:#e3f8ef; color:#124d41 }
+    #agentLog .error { color:#962c11; background:#ffede6 }
+    #agentStatus { color:#413788 }
+    @media(max-width:720px){#agentPanel .workspace{grid-template-columns:minmax(0,1fr);gap:4px}.modes{flex-wrap:wrap}}
     #localDraft { margin:12px 0 }
     #localControls { display:flex; gap:10px; flex-wrap:wrap }
   </style>
@@ -799,17 +815,55 @@
     </div>
   </header>
   <main>
-    <nav class="modes" aria-label="Origen del modelo">
+    <nav class="modes" aria-label="Modo de trabajo">
       <button id="localTab" aria-controls="localArea" aria-pressed="true">En mi equipo</button>
+      <button id="agentTab" aria-controls="agentPanel" aria-pressed="false">Agente local</button>
+      <button id="skillsTab" aria-controls="skillsPanel" aria-pressed="false">Skills</button>
       <button id="cloudTab" aria-controls="cloud" aria-pressed="false">En línea</button>
     </nav>
+      <section class="panel hybrid" id="skillsPanel" hidden style="padding:clamp(14px,3vw,28px)"></section>
+      <section class="panel hybrid" id="agentPanel" hidden>
+        <div class="spread"><h2>Explorador de proyectos</h2><button class="soft" id="agentChange">Elegir modelo</button></div>
+        <small id="agentModel"></small>
+        <div class="workspace"><div>
+        <label for="agentRoot">Ruta absoluta del proyecto</label>
+        <input id="agentRoot" placeholder="D:\Proyectos\MiProyecto o /home/usuario/proyecto" autocomplete="off" />
+        <div class="tools"><button id="agentChoose">Elegir carpeta</button><button id="agentOpen" class="soft">Abrir carpeta</button>
+          <button id="agentDemo" class="soft">Probar ejemplo</button>
+          <button id="agentUp" class="soft" hidden>Subir un nivel</button></div>
+        <small id="agentLocation"></small>
+        <div id="agentFiles"></div></div><div>
+        <label for="agentMode">Permisos de la tarea</label>
+        <select id="agentMode"><option value="read">Solo lectura</option><option value="edit">Proponer cambios y pruebas con aprobación</option></select>
+        <small>El modelo puede leer archivos de texto de toda la carpeta abierta. Usa proyectos de confianza.</small>
+        <label for="agentSkill">Skill para esta tarea · opcional</label>
+        <select id="agentSkill"><option value="">Sin skill</option></select>
+        <small id="agentSkillInfo">Solo skills de texto compatibles con el modelo activo.</small>
+        <details id="agentSkillReview" hidden><summary>Revisar instrucciones</summary><pre id="agentSkillText"></pre></details>
+        <label for="agentTask">Tarea para el modelo activo</label>
+        <textarea id="agentTask" rows="3" maxlength="6000" placeholder="Revisa el proyecto y propón una mejora…"></textarea>
+        <div class="tools"><button id="agentStart" disabled>Iniciar tarea</button>
+          <button id="agentStop" class="soft" hidden>Detener</button>
+          <button id="agentUndo" class="soft" hidden>Deshacer</button>
+          <button id="agentClose" class="soft" hidden>Cerrar sesión</button></div>
+        <small id="agentStatus" role="status">Abre una carpeta o pulsa Probar ejemplo para empezar.</small>
+        <div id="agentLog" aria-live="polite"></div></div></div>
+        <section id="agentApproval" hidden>
+          <h3 id="agentApprovalTitle"></h3>
+          <p id="agentWarning"></p>
+          <div class="pair"><pre id="agentBefore" hidden></pre><pre id="agentAfter" hidden></pre></div>
+          <div class="tools"><button id="agentApprove">Autorizar</button><button id="agentReject" class="soft">Rechazar</button></div>
+        </section>
+        <small id="agentFileName"></small>
+        <pre id="agentPreview" hidden></pre>
+      </section>
     <div id="localArea">
       <section class="hero">
         <svg id="wave" viewBox="0 0 600 260" preserveAspectRatio="none"></svg>
         <div id="status">Conectando</div>
         <h1 id="title">Motor local</h1>
         <p><span id="motorLabel">CPU</span> &nbsp; · &nbsp; <span id="ctxLabel">8192</span> tokens de contexto &nbsp; · &nbsp; llama.cpp</p>
-        <a id="chat" aria-disabled="true" target="_blank" rel="noopener">Chat de llama.cpp <span>↗</span></a>
+        <a id="chat" aria-disabled="true" target="_blank" rel="noopener">Chat y agente local <span>↗</span></a>
       </section>
       <details id="guidedChat" class="panel hybrid">
         <summary>Chat local configurable</summary>
@@ -1034,7 +1088,7 @@
         <div id="results"></div>
       </section>
       <footer>
-        <strong>Boreal 0.9.0</strong><br />
+        <strong>Boreal 0.9.7</strong><br />
         La proporción compara el archivo con la RAM total. El motor, el contexto y otros programas
         también necesitan memoria.<br />El rendimiento varía según el procesador, la memoria y el modelo.
         Consulta el motor activo en el panel superior.
@@ -1140,10 +1194,12 @@
   </main>
   <script type="module">
     import { setupChat } from '/gestor/chat.mjs'
+    import { setupAgent } from '/gestor/agente.mjs'
     import { setupHybrid } from '/gestor/hibrido.mjs'
     import { formats, prepareFile, chatRequest } from '/gestor/adjuntos.mjs'
     document.getElementById('address').textContent = location.host
     const $ = (id) => document.getElementById(id)
+    const syncAgent = setupAgent($)
     for (let i = 0; i < 48; i++) {
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
       p.setAttribute(
@@ -1640,6 +1696,7 @@
             : 'Envía un mensaje en el chat.'
         }
         const { models, active, loading, busy } = s
+        syncAgent(s)
         if (message !== s.error) {
           message = s.error
           warn(message)
@@ -2044,13 +2101,49 @@
           addFile(e.clipboardData.files)
         }
       }
-      function mode(remote) {
+      let library
+      async function openSkills(source) {
+        try {
+          const { setupSkills } = await import('/gestor/skills.mjs')
+          library ??= setupSkills($('skillsPanel'), {
+            remote: () => ({name:selected,remote:provider.value,vision:!!selected && allowed().includes('png')}),
+            insert(text, target) {
+              const field = target.remote ? draft : $('localDraft')
+              const combined = [field.value,text].filter(Boolean).join('\n\n')
+              if (field.disabled) throw Error('El chat está ocupado. Espera antes de añadir la tarea.')
+              if (combined.length > field.maxLength) throw Error('El borrador supera los ' + field.maxLength + ' caracteres del chat. Acorta la tarea o usa Copiar.')
+              mode(!!target.remote)
+              field.value = combined
+              field.dispatchEvent(new Event('input',{bubbles:true}))
+              field.closest('details')?.setAttribute('open','')
+              field.focus()
+              field.scrollIntoView({block:'center'})
+            }
+          })
+          library(null,source)
+        } catch {
+          $('skillsPanel').textContent = 'No se pudo abrir la biblioteca. Reinicia Boreal y recarga esta pestaña.'
+        }
+      }
+      function mode(remote, agent = false, skills = false) {
+        const source = !$('cloud').hidden ? 'remote' : !$('localArea').hidden ? 'local' : undefined
         $('cloud').hidden = !remote
-        $('localArea').hidden = remote
-        $('localTab').setAttribute('aria-pressed', String(!remote))
+        $('localArea').hidden = remote || agent || skills
+        $('skillsPanel').hidden = !skills
+        $('skillsTab').setAttribute('aria-pressed',String(skills))
+        if (skills) openSkills(source)
+        $('agentPanel').hidden = !agent
+        $('agentTab').setAttribute('aria-pressed', String(agent))
+        $('localTab').setAttribute('aria-pressed', String(!remote && !agent && !skills))
         $('cloudTab').setAttribute('aria-pressed', String(remote))
+        window.history.replaceState(null, '', location.pathname + (skills ? '#skills' : agent ? '#agente' : ''))
       }
       $('localTab').onclick = () => mode(false)
+      $('agentTab').onclick = () => mode(false, true)
+      $('skillsTab').onclick = () => mode(false, false, true)
+      if (location.hash === '#skills') $('skillsTab').click()
+      $('agentChange').onclick = () => { mode(false); $('models').scrollIntoView() }
+      if (location.hash === '#agente') mode(false,true)
       $('cloudTab').onclick = () => mode(true)
       function controls() {
         renderFile()

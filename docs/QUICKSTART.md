@@ -10,6 +10,12 @@ Find a language model that fits your PC before you download it. Boreal combines 
 2. On Windows 10/11 x64, double-click `Boreal.cmd`. On Linux, open a terminal in the extracted folder and run `bash Boreal.sh`. Keep the terminal open.
 3. Open the [dashboard](http://127.0.0.1:18081/gestor), select a model and open [chat](http://127.0.0.1:18081/). Press Ctrl+C in the terminal to stop Boreal.
 
+## Try the local agent
+
+In the main chat served by Boreal, click **Agente** at the top. Use **Volver al chat** to return without closing your task. The chat and task logs remain separate. **Deshacer** can undo approved file edits in reverse order while the session is open, for up to 30 minutes after the last write. Test side effects cannot be undone.
+
+Select a local model, open [Agente local](http://127.0.0.1:18081/gestor#agente) and click **Probar ejemplo**, then **Iniciar tarea**. The default mode is read-only. For your own project, paste the absolute folder path and click **Abrir carpeta**. Review each full-file replacement before saving. Only approve Node tests for trusted projects. They run with your account permissions outside any sandbox.
+
 ## Pick a model
 
 - **Boreal Advisor** downloads llmfit on first use. Pick a task and click **Explorar con llmfit** to compare up to five candidates.

@@ -1,10 +1,10 @@
 [Volver a la portada](../README.md)
 
-# Boreal · Local AI Studio
+# Boreal · Chat y agente de IA local
 
 **Descarga modelos GGUF, conversa con ellos y compara su rendimiento en tu PC.** Boreal administra un motor de [llama.cpp](https://github.com/ggml-org/llama.cpp) desde el navegador. La pestaña **En línea** ofrece un chat opcional con proveedores externos. El chat local y la API conservan la misma dirección aunque cambies de modelo.
 
-**Windows 10/11 x64 · Linux x64 y ARM64 · CPU, CUDA y Vulkan · Versión 0.9.0**
+**Windows 10/11 x64 · Linux x64 y ARM64 · CPU, CUDA y Vulkan · Versión 0.9.7**
 
 [Windows](#instalación-en-windows) · [Linux](#instalación-en-linux) · [Primer chat](#primer-chat) · [Recomendaciones](#qué-modelo-elegir) · [Modelos](#añadir-y-cambiar-modelos) · [En línea](#modelos-en-línea) · [Adjuntos](#adjuntar-documentos-y-fotos) · [Rendimiento](#optimizar-la-cpu) · [API](#api-local) · [Ayuda](#solución-de-problemas)
 
@@ -84,13 +84,54 @@ Con el mismo modelo activo, pulsa **Ver historial**, selecciona una copia y elig
 
 Boreal guarda las copias sin cifrar en `datos/chats.sqlite`. Cualquier persona con acceso al gestor o a ese archivo puede leerlas. Para migrarlas, cierra Boreal antes de copiar la base de datos.
 
-El botón **Chat de llama.cpp** abre la interfaz original en otra pestaña. Sus ajustes y los de otros clientes de la API son independientes. En **En línea → Ajustes de respuesta** puedes indicar un mensaje de sistema y una temperatura para el proveedor. Ambos son opcionales y se envían con la consulta. Déjalos vacíos si el modelo rechaza esos parámetros. Al cambiar de proveedor se restablecen.
+El botón **Chat y agente local** abre la interfaz original en otra pestaña. Sus ajustes y los de otros clientes de la API son independientes. En **En línea → Ajustes de respuesta** puedes indicar un mensaje de sistema y una temperatura para el proveedor. Ambos son opcionales y se envían con la consulta. Déjalos vacíos si el modelo rechaza esos parámetros. Al cambiar de proveedor se restablecen.
 
 Una temperatura baja reduce la variación entre respuestas. Verifica los datos importantes incluso cuando la respuesta suene convincente.
 
 SmolLM2 es un modelo muy pequeño para comprobar la instalación. Para mejorar la calidad en español, prueba un modelo instructivo multilingüe como Qwen2.5 1.5B Instruct en Q4_K_M, si tu equipo tiene memoria suficiente.
 
 Para salir, pulsa **Ctrl+C** en la consola. Cerrar la pestaña deja el motor funcionando. Boreal recuerda el último modelo activo.
+
+## Skills en el chat
+
+Abre la [biblioteca de Skills](http://127.0.0.1:18081/gestor#skills) en el gestor o pulsa **Skills** en llama.cpp. Puedes administrar la biblioteca incluso sin un modelo cargado desde el gestor.
+
+**Nuevo skill** crea instrucciones de hasta 6000 caracteres. **Importar .md** abre un archivo para revisarlo antes de guardarlo. Los campos opcionales del encabezado son `name`, `type` (`text`, `vision` o `image`) y `model` (parte del nombre del modelo). Solo se procesa texto. Revisa cualquier instrucción descargada antes de usarla.
+
+Las entradas incluidas se pueden duplicar. Tus copias se pueden editar, exportar y eliminar. La biblioteca personal se guarda en el almacenamiento local del navegador, sin sincronización. Usa el mismo perfil, dirección y puerto para compartirla entre el gestor y llama.cpp. Exporta las skills importantes antes de borrar los datos del sitio.
+
+| Destino | Cómo usarlo |
+| --- | --- |
+| Modelo local | Activa un modelo, selecciona **Compatibles** y pulsa **Usar**. El gestor prepara un borrador en el chat configurable. Desde llama.cpp se añade al editor nativo. |
+| Modelo en línea | Elige primero un modelo en **En línea**. Abre **Skills** y revisa el borrador antes de enviarlo al proveedor. |
+| Visión | Requiere que el motor local anuncie visión o que el proveedor admita imágenes. Adjunta la foto en el chat antes de enviar. |
+| Qwen Image u otro generador externo | Selecciona el destino externo, elige una skill de generación, prepara el prompt y cópialo en el generador. Boreal no instala ni ejecuta ese motor. |
+
+### Ejemplo con DTF
+
+1. Con un modelo de texto activo, abre [DTF](http://127.0.0.1:18081/?skills=dtf) en llama.cpp.
+2. Revisa las instrucciones y escribe la tarea. Esta skill prepara un prompt de redibujo.
+3. Pulsa **Elegir carpeta** y marca hasta ocho referencias. La selección reemplaza la anterior. De cada imagen se incluye solo el nombre. Describe los detalles visibles en el campo de tarea. De cada TXT o MD marcado se incluye el contenido. Evita incluir datos privados.
+4. Por ejemplo, escribe «En tigre.jpg hay una cabeza de tigre naranja con contorno negro. Conserva el texto SUR en blanco». Con un ancho de 28 cm, Boreal indicará 3307 px a 300 ppp como objetivo.
+5. Pulsa **Preparar tarea**, revisa el mensaje, elige **Añadir al chat** y envíalo desde llama.cpp. Si el editor cambia, también puedes usar **Copiar**. El mensaje enviado se guarda en el historial del chat. **Limpiar** borra la selección del formulario.
+
+El resultado de DTF es un prompt de texto. Para redibujar la estampa hace falta llevar ese prompt y la foto a un generador de imágenes y comprobar el PNG resultante.
+
+## Explorador de proyectos
+
+En **Agente local**, abre la carpeta y selecciona **Skill para esta tarea**. Puedes elegir una skill personal importada desde **Skills**. Revisa sus instrucciones y escribe una tarea concreta, por ejemplo «Lee pauta.md y redacta la introducción a partir de resultados.txt». El límite conjunto es de 6000 caracteres. El agente trabaja con texto y mantiene los permisos seleccionados. Usa **Sin skill** para volver al flujo habitual.
+
+
+Esta función experimental usa el modelo local activo y solicita una acción estructurada a llama.cpp en cada turno. Se probó con Llama 3.2 3B Instruct Q4_K_M en Windows. El resultado depende del modelo y del contexto disponible.
+
+1. Activa un modelo en **En mi equipo** y abre **Chat y agente local**. Pulsa **Agente** en el menú flotante del [chat de Boreal](http://127.0.0.1:18081/). **Volver al chat** conserva la tarea en la misma pestaña. El historial de llama.cpp y el registro del agente son independientes. También puedes usar [Agente local en el gestor](http://127.0.0.1:18081/gestor#agente).
+2. Pulsa **Probar ejemplo** y después **Iniciar tarea**. Comprueba que el registro muestra la lectura de `nota.txt` y que la respuesta menciona la sala Aurora y las 10:30.
+3. Cierra la sesión. Pulsa **Elegir carpeta** en Windows o Linux con Zenity y escritorio gráfico. También puedes pegar la ruta absoluta y pulsar **Abrir carpeta**. En **Solo lectura** puedes pedirle que revise archivos. Navegar hacia una subcarpeta mantiene el acceso a toda la carpeta abierta.
+4. Para editar, elige **Proponer cambios y pruebas con aprobación** antes de iniciar la tarea. Compara el archivo completo antes y después. **Guardar cambio** reemplaza el archivo o lo crea. Si el original cambió mientras revisabas, Boreal cancela la escritura. Una autorización sirve para una acción y caduca a los 30 minutos. **Rechazar** termina la sesión. Las pruebas con `node --test` requieren otra autorización y pueden acceder a la red y a archivos fuera del proyecto.
+5. **Detener** interrumpe la tarea y conserva los cambios ya aprobados. Al terminar, **Deshacer** revierte la última escritura del agente si el archivo sigue intacto. Para un archivo nuevo, deshacer lo elimina. Puedes repetir la operación en orden inverso. Los efectos de las pruebas quedan fuera de esta función.
+6. Las copias temporales se mantienen en memoria hasta 30 minutos desde la última escritura. Al cerrar la sesión, recargar la página o reiniciar Boreal se pierde el acceso a ellas. Pulsa **Cerrar sesión** cuando termines.
+
+El agente excluye enlaces y rutas ocultas, así como carpetas de dependencias, datos y modelos. Revisa los archivos del proyecto antes de abrirlo. Los archivos permitidos pueden contener información sensible. Las pruebas ejecutan código con los permisos de tu usuario y deben autorizarse solo en proyectos de confianza. Las sesiones se limitan a 12 pasos y se mantienen en memoria. No hay navegación web ni terminal libre en esta versión experimental. El modelo puede equivocarse y sus propuestas requieren revisión.
 
 ## Qué modelo elegir
 
